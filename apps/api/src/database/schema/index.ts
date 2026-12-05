@@ -3,3 +3,4 @@ export * from './users';
 export * from './wallets';
 export * from './ledger';
 export * from './audit';
+export * from './fair';
