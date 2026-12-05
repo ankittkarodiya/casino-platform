@@ -3,4 +3,4 @@ dist
 .turbo
 .env
 .DS_Store
-*.log
+*.log*.tsbuildinfo
