@@ -1,0 +1,48 @@
+export interface TxRow {
+  id: string;
+  type: string;
+  game: string | null;
+  amount: string;
+  from: string;
+  to: string;
+  createdAt: string;
+}
+
+export interface AuditRow {
+  id: string;
+  action: string;
+  actor: string;
+  target: string | null;
+  amount: string | null;
+  ip: string | null;
+  createdAt: string;
+}
+
+export interface ActivityRow {
+  id: string;
+  type: string;
+  game: string | null;
+  amount: string;
+  balanceAfter: string;
+  createdAt: string;
+}
+
+export interface Paged<T> {
+  rows: T[];
+  hasMore: boolean;
+}
+
+export interface MyStats {
+  games: number;
+  wins: number;
+  losses: number;
+  net: string;
+}
+
+export interface SystemStatus {
+  api: { ok: boolean; uptimeSeconds: number };
+  database: { ok: boolean; latencyMs: number };
+  gameEngine: { ok: boolean; phase: string; round: number | null };
+  node: string;
+  memoryMb: number;
+}

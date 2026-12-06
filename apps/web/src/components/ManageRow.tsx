@@ -33,15 +33,17 @@ export default function ManageRow({ user, actions, onToggleStatus, ownerName }: 
 
   return (
     <tr>
-      <td>
+      <td className="first">
         {user.username}
         {ownerName && <div className="muted small">under {ownerName}</div>}
       </td>
-      <td>
+      <td data-label="Status">
         <span className={`badge ${user.status}`}>{user.status}</span>
       </td>
-      <td className="num">{formatChips(user.balance)}</td>
-      <td>
+      <td className="num" data-label="Chips">
+        {formatChips(user.balance)}
+      </td>
+      <td data-label="Amount">
         {actions.length > 0 && (
           <input
             className="input small"
@@ -63,11 +65,7 @@ export default function ManageRow({ user, actions, onToggleStatus, ownerName }: 
             {a.label}
           </button>
         ))}
-        <button
-          className="btn small ghost"
-          disabled={busy}
-          onClick={() => wrap(onToggleStatus)}
-        >
+        <button className="btn small ghost" disabled={busy} onClick={() => wrap(onToggleStatus)}>
           {user.status === 'active' ? 'Suspend' : 'Activate'}
         </button>
       </td>

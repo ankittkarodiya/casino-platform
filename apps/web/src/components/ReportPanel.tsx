@@ -128,7 +128,7 @@ export default function ReportPanel({ title, subtitle, days, onDaysChange, admin
             <p className="muted">No bets in this period.</p>
           ) : (
             <div className="table-wrap">
-              <table>
+              <table className="stack">
                 <thead>
                   <tr>
                     <th>Game</th>
@@ -144,14 +144,19 @@ export default function ReportPanel({ title, subtitle, days, onDaysChange, admin
                     const p = BigInt(g.houseProfit);
                     return (
                       <tr key={g.game}>
-                        <td>{GAME_NAMES[g.game] ?? g.game}</td>
-                        <td className="num">{formatChips(g.bets)}</td>
-                        <td className="num">{formatChips(g.turnover)}</td>
-                        <td className="num">{formatChips(g.paidOut)}</td>
-                        <td className={`num ${p > 0n ? 'win-text' : p < 0n ? 'lose-text' : ''}`}>
+                        <td className="first">{GAME_NAMES[g.game] ?? g.game}</td>
+                        <td className="num" data-label="Bets">{formatChips(g.bets)}</td>
+                        <td className="num" data-label="Turnover">{formatChips(g.turnover)}</td>
+                        <td className="num" data-label="Paid out">{formatChips(g.paidOut)}</td>
+                        <td
+                          className={`num ${p > 0n ? 'win-text' : p < 0n ? 'lose-text' : ''}`}
+                          data-label="House profit"
+                        >
                           {formatSigned(p)}
                         </td>
-                        <td className="num">{g.houseEdgePct === null ? '—' : `${g.houseEdgePct}%`}</td>
+                        <td className="num" data-label="Edge">
+                          {g.houseEdgePct === null ? '—' : `${g.houseEdgePct}%`}
+                        </td>
                       </tr>
                     );
                   })}

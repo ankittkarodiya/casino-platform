@@ -5,11 +5,11 @@ import type { AdminRow } from '../reportTypes';
 
 interface Props {
   admin: AdminRow;
-  onMint: (amount: number) => Promise<void>;
   onToggle: () => Promise<void>;
+  onMint?: (amount: number) => Promise<void>; // leave out to hide the mint box
 }
 
-export default function AdminReportRow({ admin, onMint, onToggle }: Props) {
+export default function AdminReportRow({ admin, onToggle, onMint }: Props) {
   const [amount, setAmount] = useState('1000');
   const [busy, setBusy] = useState(false);
 
@@ -28,38 +28,47 @@ export default function AdminReportRow({ admin, onMint, onToggle }: Props) {
 
   return (
     <tr>
-      <td>
+      <td className="first">
         <Link className="row-link" to={`/superadmin/admins/${admin.id}`}>
           {admin.username}
         </Link>{' '}
         <span className={`badge ${admin.status}`}>{admin.status}</span>
       </td>
-      <td className="num">
+      <td className="num" data-label="Players">
         {admin.players} <span className="muted small">({admin.activePlayers} active)</span>
       </td>
-      <td className="num">{formatChips(admin.turnover)}</td>
-      <td className={`num ${profit > 0n ? 'win-text' : profit < 0n ? 'lose-text' : ''}`}>
+      <td className="num" data-label="Turnover">
+        {formatChips(admin.turnover)}
+      </td>
+      <td
+        className={`num ${profit > 0n ? 'win-text' : profit < 0n ? 'lose-text' : ''}`}
+        data-label="House profit"
+      >
         {formatSigned(profit)}
       </td>
-      <td className="num">{formatChips(admin.credits)}</td>
-      <td>
-        <div className="inline-form">
-          <input
-            className="input small"
-            inputMode="numeric"
-            value={amount}
-            disabled={busy}
-            onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 10))}
-          />
-          <button
-            className="btn small primary"
-            disabled={busy || !valid}
-            onClick={() => wrap(() => onMint(n))}
-          >
-            Mint
-          </button>
-        </div>
+      <td className="num" data-label="Credits">
+        {formatChips(admin.credits)}
       </td>
+      {onMint && (
+        <td data-label="Mint credits">
+          <div className="inline-form">
+            <input
+              className="input small"
+              inputMode="numeric"
+              value={amount}
+              disabled={busy}
+              onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 10))}
+            />
+            <button
+              className="btn small primary"
+              disabled={busy || !valid}
+              onClick={() => wrap(() => onMint(n))}
+            >
+              Mint
+            </button>
+          </div>
+        </td>
+      )}
       <td className="actions">
         <Link className="btn small ghost" to={`/superadmin/admins/${admin.id}`}>
           Players →

@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module';
 import { GamesModule } from './games/games.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { ReportsModule } from './reports/reports.module';
+import { SystemModule } from './system/system.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { UsersModule } from './users/users.module';
     GamesModule,
     CrashModule,
     ReportsModule,
+    SystemModule,
   ],
   controllers: [AppController],
   providers: [AppService],

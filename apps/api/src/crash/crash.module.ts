@@ -9,5 +9,6 @@ import { CrashService } from './crash.service';
   imports: [AuthModule], // for JwtService, used to verify WebSocket logins
   controllers: [CrashController],
   providers: [CrashEngine, CrashGateway, CrashService],
+  exports: [CrashEngine],
 })
 export class CrashModule {}
