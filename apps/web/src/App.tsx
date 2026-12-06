@@ -3,6 +3,7 @@ import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
 import RequireRole from './components/RequireRole';
 import { GAMES } from './games/registry';
+import AdminDetailPage from './pages/AdminDetailPage';
 import AdminPage from './pages/AdminPage';
 import FairnessPage from './pages/FairnessPage';
 import LobbyPage from './pages/LobbyPage';
@@ -63,6 +64,14 @@ export default function App() {
           element={
             <RequireRole roles={['superadmin']}>
               <SuperAdminPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/superadmin/admins/:adminId"
+          element={
+            <RequireRole roles={['superadmin']}>
+              <AdminDetailPage />
             </RequireRole>
           }
         />

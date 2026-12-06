@@ -28,3 +28,14 @@ export function rollFromHmac(hex: string): number {
   const n = BigInt(`0x${hex.slice(0, 8)}`);
   return Number((n * 10000n) >> 32n);
 }
+
+// Crash point in hundredths (250 = 2.50x), recomputed from a revealed round secret
+export async function crashPointFromSeed(serverSeed: string): Promise<number> {
+  const hex = await hmacSha256Hex(serverSeed, 'crash');
+  const h = BigInt(`0x${hex.slice(0, 13)}`); // 52 bits
+  const E = 2n ** 52n;
+  let raw = (99n * E) / (E - h);
+  if (raw > 1_000_000n) raw = 1_000_000n;
+  if (raw < 100n) raw = 100n;
+  return Number(raw);
+}

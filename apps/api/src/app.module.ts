@@ -3,9 +3,11 @@ import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { CrashModule } from './crash/crash.module';
 import { DatabaseModule } from './database/database.module';
 import { GamesModule } from './games/games.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { ReportsModule } from './reports/reports.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -16,6 +18,8 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     LedgerModule,
     GamesModule,
+    CrashModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

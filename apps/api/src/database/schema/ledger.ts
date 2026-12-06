@@ -14,17 +14,24 @@ import { users } from './users';
 import { wallets } from './wallets';
 
 // One business event, e.g. "admin gave player 500 chips"
-export const ledgerTransactions = pgTable('ledger_transactions', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  type: ledgerTxTypeEnum('type').notNull(),
-  // Same key twice = duplicate request, rejected by the database
-  idempotencyKey: text('idempotency_key').unique(),
-  createdBy: uuid('created_by').references(() => users.id),
-  metadata: jsonb('metadata').notNull().default(sql`'{}'::jsonb`),
-  createdAt: timestamp('created_at', { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+export const ledgerTransactions = pgTable(
+  'ledger_transactions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    type: ledgerTxTypeEnum('type').notNull(),
+    // Same key twice = duplicate request, rejected by the database
+    idempotencyKey: text('idempotency_key').unique(),
+    createdBy: uuid('created_by').references(() => users.id),
+    metadata: jsonb('metadata').notNull().default(sql`'{}'::jsonb`),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    // Reports ask "all bets and wins since date X", so this index matters
+    index('ledger_tx_type_created_idx').on(t.type, t.createdAt),
+  ],
+);
 
 // The passbook lines. Append-only: never update or delete these.
 export const ledgerEntries = pgTable(

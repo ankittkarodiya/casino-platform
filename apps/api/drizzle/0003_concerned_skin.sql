@@ -1,0 +1,1 @@
+CREATE INDEX "ledger_tx_type_created_idx" ON "ledger_transactions" USING btree ("type","created_at");

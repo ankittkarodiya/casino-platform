@@ -1,12 +1,21 @@
+// Each browser TAB keeps its own login (sessionStorage), so one tab can be player1
+// while another tab is admin1.
 const TOKEN_KEY = 'casino_token';
 
+// Clean up the old shared token from before this change
+try {
+  localStorage.removeItem(TOKEN_KEY);
+} catch {
+  // ignore
+}
+
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return sessionStorage.getItem(TOKEN_KEY);
 }
 
 export function setToken(token: string | null): void {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
 }
 
 let onUnauthorized: (() => void) | null = null;
