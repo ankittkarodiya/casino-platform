@@ -1,21 +1,29 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { Role } from '@casino/shared';
+import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import type { AuthUser } from './auth.types';
+import type { AuthedRequest, AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { Public } from './public.decorator';
-import { Roles } from './roles.decorator';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  // Players and admins. Superadmin accounts are refused here on purpose.
   @Public()
   @Post('login')
   @HttpCode(200)
   login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.username, dto.password);
+    return this.authService.login(dto.username, dto.password, 'public');
+  }
+
+  // The owner's own sign-in. Only superadmin accounts work here.
+  @Public()
+  @Post('superadmin/login')
+  @HttpCode(200)
+  superadminLogin(@Body() dto: LoginDto) {
+    return this.authService.login(dto.username, dto.password, 'superadmin');
   }
 
   @Get('me')
@@ -23,10 +31,13 @@ export class AuthController {
     return user;
   }
 
-  // Temporary route to prove role checks work. We'll remove it later.
-  @Roles(Role.SUPERADMIN)
-  @Get('superadmin-only')
-  superadminOnly() {
-    return { ok: true, message: 'Welcome, superadmin' };
+  @Post('change-password')
+  @HttpCode(200)
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.authService.changePassword(user.id, dto.currentPassword, dto.newPassword, req.ip);
   }
 }

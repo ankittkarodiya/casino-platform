@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import DailyBars from '../../components/DailyBars';
 import KpiCard from '../../components/KpiCard';
 import PageHeader from '../../components/PageHeader';
 import RangeSelect from '../../components/RangeSelect';
-import TxTable from '../../components/TxTable';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips, formatSigned } from '../../lib/format';
 import { reportQuery } from '../../lib/reportQuery';
-import type { Paged, TxRow } from '../../dashTypes';
 import type { DayRow, ReportSummary } from '../../reportTypes';
 import type { ManagedUser } from '../../types';
 
@@ -19,7 +16,6 @@ export default function AdminDashboardPage() {
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [daily, setDaily] = useState<DayRow[]>([]);
   const [players, setPlayers] = useState<ManagedUser[] | null>(null);
-  const [recent, setRecent] = useState<TxRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -28,14 +24,12 @@ export default function AdminDashboardPage() {
       api<ReportSummary>(`/reports/summary${reportQuery(days)}`),
       api<DayRow[]>(`/reports/daily${reportQuery(days)}`),
       api<ManagedUser[]>('/users'),
-      api<Paged<TxRow>>('/reports/transactions?kind=credits&limit=6'),
     ])
-      .then(([s, d, p, t]) => {
+      .then(([s, d, p]) => {
         if (cancelled) return;
         setSummary(s);
         setDaily(d);
         setPlayers(p);
-        setRecent(t.rows);
         setError(null);
       })
       .catch((e) => {
@@ -76,7 +70,7 @@ export default function AdminDashboardPage() {
         />
       </div>
 
-      <div className="cols-3">
+      <div className="cols-2">
         <div className="card">
           <h2>Player activity</h2>
           <DailyBars
@@ -108,16 +102,6 @@ export default function AdminDashboardPage() {
             </li>
           </ul>
           <p className="muted small">Credits are virtual chips with no cash value.</p>
-        </div>
-
-        <div className="card">
-          <div className="panel-title-row">
-            <h2>Recent transactions</h2>
-            <Link className="link" to="/admin/transactions">
-              View all →
-            </Link>
-          </div>
-          {recent === null ? <p className="muted">Loading…</p> : <TxTable rows={recent} />}
         </div>
       </div>
     </>

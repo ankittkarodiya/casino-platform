@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import GameTiles from '../../components/GameTiles';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips, formatSigned } from '../../lib/format';
-import { activityLabel, gameName } from '../../lib/labels';
+import { gameName } from '../../lib/labels';
 import type { ActivityRow, MyStats, Paged } from '../../dashTypes';
 
 export default function PlayerDashboardPage() {
@@ -43,6 +42,9 @@ export default function PlayerDashboardPage() {
           <p className="eyebrow">Welcome back</p>
           <h1>{user?.username}</h1>
           <p className="muted">Every round is provably fair, and you can verify it yourself.</p>
+          <Link to="/games" className="btn primary hero-cta">
+            Browse games
+          </Link>
         </div>
         <div className="hero-balance">
           <span className="muted small">Your chips</span>
@@ -57,7 +59,7 @@ export default function PlayerDashboardPage() {
         <div className="card center-col">
           <h2>Last result</h2>
           {!last ? (
-            <p className="muted">No games yet. Pick one below.</p>
+            <p className="muted">No games yet. Open the Games page to start.</p>
           ) : last.type === 'win' ? (
             <>
               <div className="result-big win-text">+{formatChips(last.amount)}</div>
@@ -85,54 +87,6 @@ export default function PlayerDashboardPage() {
             </li>
           </ul>
         </div>
-      </div>
-
-      <GameTiles />
-
-      <div className="card top-gap">
-        <div className="panel-title-row">
-          <h2>Recent activity</h2>
-          <Link className="link" to="/history">
-            View all →
-          </Link>
-        </div>
-        {recent === null ? (
-          <p className="muted">Loading…</p>
-        ) : recent.length === 0 ? (
-          <p className="muted">Nothing yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="stack">
-              <thead>
-                <tr>
-                  <th>Type</th>
-                  <th>Game</th>
-                  <th className="num">Amount</th>
-                  <th>Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((r) => {
-                  const amt = BigInt(r.amount);
-                  return (
-                    <tr key={r.id}>
-                      <td className="first">
-                        <span className="tbadge">{activityLabel(r.type, r.amount)}</span>
-                      </td>
-                      <td data-label="Game">{gameName(r.game)}</td>
-                      <td className={`num ${amt > 0n ? 'win-text' : 'lose-text'}`} data-label="Amount">
-                        {formatSigned(amt)}
-                      </td>
-                      <td className="muted small" data-label="Time">
-                        {new Date(r.createdAt).toLocaleString()}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </>
   );

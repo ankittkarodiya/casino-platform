@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import PasswordInput from '../components/PasswordInput';
 import { errorMessage } from '../lib/api';
 
-export default function LoginPage() {
+// One page, two addresses: "public" for players and admins, "superadmin" for the owner
+export default function LoginPage({ portal = 'public' }: { portal?: 'public' | 'superadmin' }) {
   const { user, loading, login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -18,18 +20,22 @@ export default function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      await login(username.trim(), password);
+      await login(username.trim(), password, portal);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
     }
   }
 
+  const owner = portal === 'superadmin';
+
   return (
     <div className="center">
       <form className="card auth-card" onSubmit={onSubmit}>
-        <h1>♠ Casino Platform</h1>
-        <p className="muted">Play-money games. No real money, ever.</p>
+        <h1>{owner ? 'Owner access' : '♠ Casino Platform'}</h1>
+        <p className="muted">
+          {owner ? 'Authorised staff only.' : 'Play-money games. No real money, ever.'}
+        </p>
 
         <div className="field">
           <label>Username</label>
@@ -43,13 +49,7 @@ export default function LoginPage() {
         </div>
         <div className="field">
           <label>Password</label>
-          <input
-            className="input"
-            type="password"
-            value={password}
-            autoComplete="current-password"
-            onChange={(e) => setPassword(e.target.value)}
-          />
+          <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" />
         </div>
 
         <button className="btn primary block" disabled={busy || !username || !password}>

@@ -16,16 +16,24 @@ const TYPES_BY_KIND = {
 export class FeedController {
   constructor(private readonly feed: FeedService) {}
 
-  // Superadmin sees everything. An admin sees only their own movements and their players'.
+  // Superadmin: everything, or one admin's group with ?adminId=...
+  // An admin always sees only their own movements and their players'.
   @Roles(Role.SUPERADMIN, Role.ADMIN)
   @Get('transactions')
   transactions(@CurrentUser() actor: AuthUser, @Query() q: FeedQueryDto) {
     return this.feed.transactions({
-      adminId: actor.role === 'admin' ? actor.id : null,
+      adminId: actor.role === 'admin' ? actor.id : (q.adminId ?? null),
       types: q.type ? [q.type] : TYPES_BY_KIND[q.kind ?? 'all'],
       limit: q.limit ?? 20,
       offset: q.offset ?? 0,
     });
+  }
+
+  // The groups shown on the superadmin's Transactions page
+  @Roles(Role.SUPERADMIN)
+  @Get('transaction-groups')
+  groups() {
+    return this.feed.groups();
   }
 
   @Roles(Role.SUPERADMIN)

@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 export class PageQueryDto {
   @IsOptional()
@@ -27,4 +27,9 @@ export class FeedQueryDto extends PageQueryDto {
   @IsOptional()
   @IsIn(['mint', 'transfer', 'bet', 'win', 'refund'])
   type?: 'mint' | 'transfer' | 'bet' | 'win' | 'refund';
+
+  // Superadmin only: show one admin's group. Admins always see their own.
+  @IsOptional()
+  @IsUUID()
+  adminId?: string;
 }

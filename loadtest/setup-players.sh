@@ -17,7 +17,9 @@ login() {
   curl -s -X POST "$API/auth/login" -H "$J" -d "{\"username\":\"$1\",\"password\":\"$2\"}" | jget accessToken
 }
 
-SUPER=$(login "$SUPER_USER" "$SUPER_PASS")
+# SUPER=$(login "$SUPER_USER" "$SUPER_PASS")
+SUPER=$(curl -s -X POST "$API/auth/superadmin/login" -H "$J" -d "{\"username\":\"$SUPER_USER\",\"password\":\"$SUPER_PASS\"}" | jget accessToken)
+
 ADMIN=$(login admin1 Admin12345)
 ADMIN_ID=$(curl -s "$API/auth/me" -H "Authorization: Bearer $ADMIN" | jget id)
 

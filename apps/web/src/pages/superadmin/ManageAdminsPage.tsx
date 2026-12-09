@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useAuth } from '../../auth/AuthContext';
 import AdminReportRow from '../../components/AdminReportRow';
+import KpiCard from '../../components/KpiCard';
 import PageHeader from '../../components/PageHeader';
 import RangeSelect from '../../components/RangeSelect';
 import { api, errorMessage } from '../../lib/api';
+import { formatChips } from '../../lib/format';
 import { reportQuery } from '../../lib/reportQuery';
-import type { AdminRow } from '../../reportTypes';
+import type { AdminRow, Economy } from '../../reportTypes';
 
 export default function ManageAdminsPage() {
+  const { refreshBalance } = useAuth();
   const [days, setDays] = useState(30);
   const [admins, setAdmins] = useState<AdminRow[] | null>(null);
+  const [economy, setEconomy] = useState<Economy | null>(null);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [username, setUsername] = useState('');
@@ -16,7 +21,12 @@ export default function ManageAdminsPage() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    setAdmins(await api<AdminRow[]>(`/reports/admins${reportQuery(days)}`));
+    const [a, e] = await Promise.all([
+      api<AdminRow[]>(`/reports/admins${reportQuery(days)}`),
+      api<Economy>('/reports/economy'),
+    ]);
+    setAdmins(a);
+    setEconomy(e);
   }, [days]);
 
   useEffect(() => {
@@ -27,7 +37,7 @@ export default function ManageAdminsPage() {
     setMsg(null);
     try {
       await fn();
-      await load();
+      await Promise.all([load(), refreshBalance()]);
       setMsg({ kind: 'ok', text: success });
     } catch (err) {
       setMsg({ kind: 'err', text: errorMessage(err) });
@@ -51,7 +61,7 @@ export default function ManageAdminsPage() {
     <>
       <PageHeader
         title="Manage Admins"
-        subtitle="Create admins, open their players, suspend or reactivate them"
+        subtitle="Create admins, give them credits, open their players, suspend or reactivate them"
       >
         <RangeSelect value={days} onChange={setDays} />
         <button className="btn primary" onClick={() => setShowForm((s) => !s)}>
@@ -60,6 +70,12 @@ export default function ManageAdminsPage() {
       </PageHeader>
 
       {msg && <div className={`msg ${msg.kind}`}>{msg.text}</div>}
+
+      <div className="kpi-grid standalone">
+        <KpiCard icon="coins" label="Reserve Bank" value={economy ? formatChips(economy.reserveBank) : '…'} sub="the house wallet" />
+        <KpiCard icon="chart" label="Chips minted" value={economy ? formatChips(economy.minted) : '…'} sub="created, all time" />
+        <KpiCard icon="grid" label="In circulation" value={economy ? formatChips(economy.circulation) : '…'} sub="held by admins and players" />
+      </div>
 
       {showForm && (
         <div className="card">
@@ -82,7 +98,7 @@ export default function ManageAdminsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <span className="muted small">Numbers cover the last {days} days</span>
+          <span className="muted small">Numbers cover the last {days} days. New credits come out of the Reserve Bank.</span>
         </div>
 
         {admins === null ? (
@@ -99,6 +115,7 @@ export default function ManageAdminsPage() {
                   <th className="num">Turnover</th>
                   <th className="num">House profit</th>
                   <th className="num">Credits</th>
+                  <th>Mint credits</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -107,6 +124,15 @@ export default function ManageAdminsPage() {
                   <AdminReportRow
                     key={a.id}
                     admin={a}
+                    onMint={(amount) =>
+                      run(`Minted ${formatChips(amount)} to ${a.username}`, () =>
+                        api('/ledger/mint', {
+                          method: 'POST',
+                          body: { adminId: a.id, amount },
+                          idempotencyKey: crypto.randomUUID(),
+                        }),
+                      )
+                    }
                     onToggle={() =>
                       run(`${a.username} is now ${a.status === 'active' ? 'suspended' : 'active'}`, () =>
                         api(`/users/${a.id}/status`, {

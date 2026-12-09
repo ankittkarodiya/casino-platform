@@ -13,6 +13,14 @@ type TxRow = {
   createdAt: string;
 };
 
+type GroupRow = {
+  id: string;
+  username: string;
+  status: string;
+  count: number;
+  lastAt: string | null;
+};
+
 type AuditRow = {
   id: string;
   action: string;
@@ -40,8 +48,10 @@ export class FeedService {
 
   // Every movement of chips: who sent how much to whom.
   // Each ledger transaction has exactly two entries: one negative (sender) and one positive (receiver).
+  // Every transaction belongs to exactly one admin:
+  //   credits minted TO an admin, give/reclaim between an admin and their player, or a player's game activity.
   async transactions(opts: {
-    adminId: string | null; // null = everything (superadmin); set = that admin and their players
+    adminId: string | null; // null = everything (superadmin); set = that admin's group
     types: string[];
     limit: number;
     offset: number;
@@ -65,13 +75,54 @@ export class FeedService {
       where t.type::text in ${opts.types}
         and (
           ${opts.adminId}::uuid is null
-          or fu.id = ${opts.adminId}::uuid or tu.id = ${opts.adminId}::uuid
-          or fu.parent_id = ${opts.adminId}::uuid or tu.parent_id = ${opts.adminId}::uuid
+          or (
+            case
+              when tu.role = 'admin' then tu.id
+              when fu.role = 'admin' then fu.id
+              else coalesce(fu.parent_id, tu.parent_id)
+            end
+          ) = ${opts.adminId}::uuid
         )
       order by t.created_at desc, t.id desc
       limit ${opts.limit + 1} offset ${opts.offset}
     `);
     return { rows: res.rows.slice(0, opts.limit), hasMore: res.rows.length > opts.limit };
+  }
+
+  // One row per admin: how many transactions belong to them and when the last one happened
+  async groups() {
+    const res = await this.db.execute<GroupRow>(sql`
+      with owned as (
+        select
+          t.id,
+          t.created_at,
+          case
+            when tu.role = 'admin' then tu.id
+            when fu.role = 'admin' then fu.id
+            else coalesce(fu.parent_id, tu.parent_id)
+          end as owner_admin
+        from ledger_transactions t
+        join ledger_entries de on de.transaction_id = t.id and de.amount < 0
+        join ledger_entries ce on ce.transaction_id = t.id and ce.amount > 0
+        join wallets dw on dw.id = de.wallet_id
+        join wallets cw on cw.id = ce.wallet_id
+        left join users fu on fu.id = dw.user_id
+        left join users tu on tu.id = cw.user_id
+        where t.type::text in ('mint', 'transfer', 'bet', 'win', 'refund')
+      )
+      select
+        a.id,
+        a.username,
+        a.status::text as status,
+        count(o.id)::int as count,
+        max(o.created_at) as "lastAt"
+      from users a
+      left join owned o on o.owner_admin = a.id
+      where a.role = 'admin'
+      group by a.id
+      order by max(o.created_at) desc nulls last, a.username
+    `);
+    return res.rows;
   }
 
   async audit(limit: number, offset: number) {

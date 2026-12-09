@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { formatChips } from '../lib/format';
+import { PUBLIC_LOGIN_PATH } from '../lib/routes';
 import type { Role } from '../types';
+import ConfirmDialog from './ConfirmDialog';
 import Icon, { type IconName } from './Icon';
 
 interface NavDef {
@@ -17,16 +20,17 @@ const NAVS: Record<Role, NavDef[]> = {
   superadmin: [
     { to: '/superadmin', label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
     { to: '/superadmin/admins', label: 'Manage Admins', short: 'Admins', icon: 'users' },
-    { to: '/superadmin/credits', label: 'Credit Management', short: 'Credits', icon: 'coins' },
     { to: '/superadmin/transactions', label: 'Transactions', short: 'Ledger', icon: 'list' },
     { to: '/superadmin/reports', label: 'Reports', short: 'Reports', icon: 'chart' },
     { to: '/superadmin/audit', label: 'Audit Logs', short: 'Audit', icon: 'clipboard' },
+    { to: '/superadmin/account', label: 'Account', short: 'Account', icon: 'user' },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
     { to: '/admin/players', label: 'Players', short: 'Players', icon: 'users' },
     { to: '/admin/transactions', label: 'Transactions', short: 'Ledger', icon: 'list' },
     { to: '/admin/reports', label: 'Reports', short: 'Reports', icon: 'chart' },
+    { to: '/admin/account', label: 'Account', short: 'Account', icon: 'user' },
   ],
   player: [
     { to: '/', label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
@@ -62,6 +66,7 @@ function useOnline(): boolean {
 export default function Layout() {
   const { user, loading, balance, logout } = useAuth();
   const online = useOnline();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const role = user?.role;
 
   // Players get the black-and-white casino look, admins keep the light dashboard look
@@ -74,7 +79,8 @@ export default function Layout() {
   }, [role]);
 
   if (loading) return <div className="center">Loading…</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  // Everyone is sent to the normal login, so the superadmin's private address is never revealed
+  if (!user) return <Navigate to={PUBLIC_LOGIN_PATH} replace />;
 
   const nav = NAVS[user.role];
   const balanceLabel =
@@ -99,12 +105,6 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-
-        <div className="side-spacer" />
-        <button type="button" className="navitem" onClick={logout}>
-          <Icon name="logout" />
-          <span>Log out</span>
-        </button>
       </aside>
 
       <div className="main">
@@ -126,15 +126,14 @@ export default function Layout() {
               <small>{balanceLabel}</small>
               {balance === null ? '…' : formatChips(balance)}
             </span>
-            <span className="userchip">
-              <span className="avatar">{user.username.charAt(0).toUpperCase()}</span>
-              <span className="who">
-                {user.username}
-                <small>{ROLE_LABEL[user.role]}</small>
-              </span>
+            <span className="who">
+              {user.username}
+              <small>{ROLE_LABEL[user.role]}</small>
             </span>
-            <button className="icon-btn mobile-only" onClick={logout} aria-label="Log out" title="Log out">
-              <Icon name="logout" />
+            {/* The only logout button in the app */}
+            <button type="button" className="logout-btn" onClick={() => setConfirmOpen(true)} aria-label="Log out">
+              <LogOut size={18} />
+              <span>Log out</span>
             </button>
           </div>
         </header>
@@ -152,6 +151,19 @@ export default function Layout() {
           </NavLink>
         ))}
       </nav>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Log out?"
+        message="Are you sure you want to log out?"
+        confirmLabel="Yes"
+        cancelLabel="No"
+        onConfirm={() => {
+          setConfirmOpen(false);
+          logout();
+        }}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

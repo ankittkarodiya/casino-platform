@@ -43,7 +43,7 @@ export default function CrashChart({
     cls = 'crashed';
   }
 
-  // The curve: how far the elevator has climbed so far
+  // The curve: how far the rocket has climbed so far
   let points = '';
   let tip: { x: number; y: number } | null = null;
   if (phase === 'running' || (phase === 'crashed' && crashPoint !== null)) {
@@ -66,19 +66,29 @@ export default function CrashChart({
     points = pts.join(' ');
   }
 
-//   const color = phase === 'crashed' ? '#f87171' : '#22c55e';
-const color = phase === 'crashed' ? '#dc2626' : '#16a34a';
+  const color = phase === 'crashed' ? '#dc2626' : '#16a34a';
+
+  // The rocket sits on the launch pad before the round, rides the tip of the curve, then explodes
+  const flying = phase === 'running' && tip !== null;
+  const crashed = phase === 'crashed' && tip !== null;
+  const pos = tip
+    ? { left: `${((tip as { x: number }).x / W) * 100}%`, top: `${((tip as { y: number }).y / H) * 100}%` }
+    : { left: '5%', top: '86%' };
 
   return (
     <div className="crash-stage">
       <div className={`crash-big ${cls}`}>{big}</div>
       <div className="crash-sub">{sub}</div>
-      <svg className="crash-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-        {points && (
-          <polyline points={points} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" />
-        )}
-        {tip && <circle cx={tip.x} cy={tip.y} r={7} fill={color} />}
-      </svg>
+      <div className="crash-plot">
+        <svg className="crash-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+          {points && (
+            <polyline points={points} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round" />
+          )}
+        </svg>
+        <span className={crashed ? 'rocket boom' : flying ? 'rocket' : 'rocket idle'} style={pos} aria-hidden="true">
+          {crashed ? '💥' : '🚀'}
+        </span>
+      </div>
     </div>
   );
 }

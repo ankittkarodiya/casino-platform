@@ -1,8 +1,10 @@
+import { sql } from 'drizzle-orm';
 import {
   index,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
@@ -28,5 +30,7 @@ export const users = pgTable(
   (t) => [
     index('users_parent_id_idx').on(t.parentId),
     index('users_role_idx').on(t.role),
+    // "Alice" and "alice" can never both exist, even if something bypasses the app
+    uniqueIndex('users_username_lower_uniq').on(sql`lower(${t.username})`),
   ],
 );

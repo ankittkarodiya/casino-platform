@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import DailyBars from '../../components/DailyBars';
 import KpiCard from '../../components/KpiCard';
 import PageHeader from '../../components/PageHeader';
 import RangeSelect from '../../components/RangeSelect';
 import StatusPanel from '../../components/StatusPanel';
-import TxTable from '../../components/TxTable';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips, formatSigned } from '../../lib/format';
 import { reportQuery } from '../../lib/reportQuery';
-import type { Paged, TxRow } from '../../dashTypes';
 import type { DayRow, Economy, ReportSummary } from '../../reportTypes';
 import type { IntegrityResult } from '../../types';
 
@@ -18,7 +15,6 @@ export default function SuperDashboardPage() {
   const [economy, setEconomy] = useState<Economy | null>(null);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [daily, setDaily] = useState<DayRow[]>([]);
-  const [recent, setRecent] = useState<TxRow[] | null>(null);
   const [integrity, setIntegrity] = useState<IntegrityResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,14 +24,12 @@ export default function SuperDashboardPage() {
       api<Economy>('/reports/economy'),
       api<ReportSummary>(`/reports/summary${reportQuery(days)}`),
       api<DayRow[]>(`/reports/daily${reportQuery(days)}`),
-      api<Paged<TxRow>>('/reports/transactions?kind=credits&limit=6'),
     ])
-      .then(([e, s, d, t]) => {
+      .then(([e, s, d]) => {
         if (cancelled) return;
         setEconomy(e);
         setSummary(s);
         setDaily(d);
-        setRecent(t.rows);
         setError(null);
       })
       .catch((e) => {
@@ -105,7 +99,7 @@ export default function SuperDashboardPage() {
         />
       </div>
 
-      <div className="cols-3">
+      <div className="cols-2">
         <div className="card">
           <h2>Revenue overview</h2>
           <DailyBars
@@ -118,16 +112,6 @@ export default function SuperDashboardPage() {
             title="Turnover per day"
             points={daily.map((d) => ({ label: d.day, value: Number(d.turnover) }))}
           />
-        </div>
-
-        <div className="card">
-          <div className="panel-title-row">
-            <h2>Recent transactions</h2>
-            <Link className="link" to="/superadmin/transactions">
-              View all →
-            </Link>
-          </div>
-          {recent === null ? <p className="muted">Loading…</p> : <TxTable rows={recent} />}
         </div>
 
         <StatusPanel />

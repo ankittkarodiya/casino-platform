@@ -10,11 +10,13 @@ import {
 import { api, getToken, setToken, setUnauthorizedHandler } from '../lib/api';
 import type { User } from '../types';
 
+export type LoginPortal = 'public' | 'superadmin';
+
 interface AuthState {
   user: User | null;
   loading: boolean;
   balance: string | null;
-  login: (username: string, password: string) => Promise<User>;
+  login: (username: string, password: string, portal?: LoginPortal) => Promise<User>;
   logout: () => void;
   refreshBalance: () => Promise<void>;
   setBalance: (balance: string) => void;
@@ -61,8 +63,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshBalance]);
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      const r = await api<{ accessToken: string; user: User }>('/auth/login', {
+    async (username: string, password: string, portal: LoginPortal = 'public') => {
+      const path = portal === 'superadmin' ? '/auth/superadmin/login' : '/auth/login';
+      const r = await api<{ accessToken: string; user: User }>(path, {
         method: 'POST',
         body: { username, password },
       });
