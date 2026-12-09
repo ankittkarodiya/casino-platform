@@ -10,7 +10,8 @@ import type { Subscription } from 'rxjs';
 import type { Server, Socket } from 'socket.io';
 import { CrashEngine } from './crash.engine';
 
-// The loudspeaker: forwards everything the engine announces to logged-in browsers
+// The loudspeaker: forwards what the engine announces. Round events go to everyone,
+// but a player's own bet and cash-out go only to that player's browser.
 @WebSocketGateway()
 export class CrashGateway implements OnGatewayInit, OnGatewayConnection, OnModuleDestroy {
   @WebSocketServer() server!: Server;
@@ -22,8 +23,9 @@ export class CrashGateway implements OnGatewayInit, OnGatewayConnection, OnModul
   ) {}
 
   afterInit() {
-    this.sub = this.engine.events.subscribe(({ event, data }) => {
-      this.server.to('crash').emit(event, data);
+    this.sub = this.engine.events.subscribe(({ event, data, userId }) => {
+      const room = userId ? `user:${userId}` : 'crash';
+      this.server.to(room).emit(event, data);
     });
   }
 
@@ -31,9 +33,10 @@ export class CrashGateway implements OnGatewayInit, OnGatewayConnection, OnModul
     try {
       const token = (client.handshake.auth as { token?: string }).token;
       if (!token) throw new Error('missing token');
-      await this.jwt.verifyAsync(token);
-      await client.join('crash'); // only verified users get the broadcasts
-      client.emit('crash:snapshot', this.engine.snapshot());
+      const payload = await this.jwt.verifyAsync<{ sub: string }>(token);
+      await client.join('crash'); // only verified users get the round broadcasts
+      await client.join(`user:${payload.sub}`); // and their own private messages
+      client.emit('crash:snapshot', this.engine.snapshot(payload.sub));
     } catch {
       client.disconnect(true);
     }

@@ -3,6 +3,8 @@ import { api } from '../lib/api';
 import { formatChips, formatSigned } from '../lib/format';
 import type { RoundRow } from '../types';
 
+type Row = RoundRow & { summary?: string | null };
+
 export default function RoundsTable({
   game,
   refreshKey,
@@ -10,11 +12,11 @@ export default function RoundsTable({
   game: string;
   refreshKey: number;
 }) {
-  const [rows, setRows] = useState<RoundRow[] | null>(null);
+  const [rows, setRows] = useState<Row[] | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    api<RoundRow[]>('/games/history')
+    api<Row[]>('/games/history')
       .then((all) => {
         if (!cancelled) setRows(all.filter((r) => r.game === game));
       })
@@ -31,13 +33,13 @@ export default function RoundsTable({
 
   return (
     <div className="table-wrap">
-      <table>
+      <table className="stack">
         <thead>
           <tr>
             <th>Time</th>
             <th className="num">Bet</th>
-            <th className="num">Roll</th>
-            <th className="num">Result</th>
+            <th>Result</th>
+            <th className="num">Profit</th>
             <th className="num">Nonce</th>
           </tr>
         </thead>
@@ -46,13 +48,13 @@ export default function RoundsTable({
             const profit = BigInt(r.payout) - BigInt(r.bet);
             return (
               <tr key={r.roundId}>
-                <td>{new Date(r.createdAt).toLocaleTimeString()}</td>
-                <td className="num">{formatChips(r.bet)}</td>
-                <td className="num">{r.roll}</td>
-                <td className={`num ${r.won ? 'win-text' : 'lose-text'}`}>
+                <td className="first">{new Date(r.createdAt).toLocaleTimeString()}</td>
+                <td className="num" data-label="Bet">{formatChips(r.bet)}</td>
+                <td data-label="Result">{r.summary ?? r.roll}</td>
+                <td className={`num ${r.won ? 'win-text' : 'lose-text'}`} data-label="Profit">
                   {formatSigned(profit)}
                 </td>
-                <td className="num">{r.fair.nonce}</td>
+                <td className="num" data-label="Nonce">{r.fair.nonce}</td>
               </tr>
             );
           })}

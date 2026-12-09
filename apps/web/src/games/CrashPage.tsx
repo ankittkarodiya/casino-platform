@@ -7,7 +7,6 @@ import type { CrashCashoutResult, CrashPlaceResult } from '../types';
 import BetPanel from './BetPanel';
 import CrashChart from './crash/CrashChart';
 import CrashHistory from './crash/CrashHistory';
-import LiveBets from './crash/LiveBets';
 import { liveMultiplierX100 } from './crash/math';
 import MyCrashBets from './crash/MyCrashBets';
 import { useCrashSocket } from './crash/useCrashSocket';
@@ -23,6 +22,7 @@ export default function CrashPage() {
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // The server only sends this browser its own bet, so this is simply "my bet"
   const myBet = view.bets.find((b) => b.username === user?.username) ?? null;
   const bettingOpen =
     view.phase === 'betting' && view.bettingEndsAt !== null && now < view.bettingEndsAt;
@@ -143,27 +143,21 @@ export default function CrashPage() {
           {error && <div className="msg err">{error}</div>}
         </div>
 
-        <div>
-          <div className="card">
-            <CrashChart
-              phase={view.phase}
-              now={now}
-              bettingEndsAt={view.bettingEndsAt}
-              startedAt={view.startedAt}
-              growthPerMs={view.growthPerMs}
-              crashPoint={view.crashPoint}
-            />
-            {view.round && (
-              <p className="small muted">
-                Round #{view.round.roundNumber} fingerprint:{' '}
-                <span className="mono">{view.round.serverSeedHash}</span>
-              </p>
-            )}
-          </div>
-          <div className="card">
-            <h2>Players this round</h2>
-            <LiveBets bets={view.bets} phase={view.phase} me={user?.username} />
-          </div>
+        <div className="card">
+          <CrashChart
+            phase={view.phase}
+            now={now}
+            bettingEndsAt={view.bettingEndsAt}
+            startedAt={view.startedAt}
+            growthPerMs={view.growthPerMs}
+            crashPoint={view.crashPoint}
+          />
+          {view.round && (
+            <p className="small muted">
+              Round #{view.round.roundNumber} fingerprint:{' '}
+              <span className="mono">{view.round.serverSeedHash}</span>
+            </p>
+          )}
         </div>
       </div>
 

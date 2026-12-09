@@ -1,5 +1,5 @@
-import type { ReactElement } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, type ReactElement } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
 import RequireRole from './components/RequireRole';
@@ -33,41 +33,53 @@ function guard(roles: Role[], element: ReactElement) {
   return <RequireRole roles={roles}>{element}</RequireRole>;
 }
 
+// On phones, switching tabs should start at the top of the new page
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
+    <>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
 
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
 
-        {/* Player */}
-        <Route path="/games" element={guard(['player'], <LobbyPage />)} />
-        {GAMES.map((g) => {
-          const Game = g.component;
-          if (!Game) return null;
-          return <Route key={g.id} path={`/games/${g.id}`} element={guard(['player'], <Game />)} />;
-        })}
-        <Route path="/history" element={guard(['player'], <HistoryPage />)} />
-        <Route path="/fairness" element={guard(['player'], <FairnessPage />)} />
+          {/* Player */}
+          <Route path="/games" element={guard(['player'], <LobbyPage />)} />
+          {GAMES.map((g) => {
+            const Game = g.component;
+            if (!Game) return null;
+            return <Route key={g.id} path={`/games/${g.id}`} element={guard(['player'], <Game />)} />;
+          })}
+          <Route path="/history" element={guard(['player'], <HistoryPage />)} />
+          <Route path="/fairness" element={guard(['player'], <FairnessPage />)} />
 
-        {/* Admin */}
-        <Route path="/admin" element={guard(['admin'], <AdminDashboardPage />)} />
-        <Route path="/admin/players" element={guard(['admin'], <PlayersPage />)} />
-        <Route path="/admin/transactions" element={guard(['admin'], <TransactionsPage />)} />
-        <Route path="/admin/reports" element={guard(['admin'], <ReportsPage />)} />
+          {/* Admin */}
+          <Route path="/admin" element={guard(['admin'], <AdminDashboardPage />)} />
+          <Route path="/admin/players" element={guard(['admin'], <PlayersPage />)} />
+          <Route path="/admin/transactions" element={guard(['admin'], <TransactionsPage />)} />
+          <Route path="/admin/reports" element={guard(['admin'], <ReportsPage />)} />
 
-        {/* Super admin */}
-        <Route path="/superadmin" element={guard(['superadmin'], <SuperDashboardPage />)} />
-        <Route path="/superadmin/admins" element={guard(['superadmin'], <ManageAdminsPage />)} />
-        <Route path="/superadmin/admins/:adminId" element={guard(['superadmin'], <AdminDetailPage />)} />
-        <Route path="/superadmin/credits" element={guard(['superadmin'], <CreditsPage />)} />
-        <Route path="/superadmin/transactions" element={guard(['superadmin'], <TransactionsPage />)} />
-        <Route path="/superadmin/reports" element={guard(['superadmin'], <ReportsPage />)} />
-        <Route path="/superadmin/audit" element={guard(['superadmin'], <AuditPage />)} />
-      </Route>
+          {/* Super admin */}
+          <Route path="/superadmin" element={guard(['superadmin'], <SuperDashboardPage />)} />
+          <Route path="/superadmin/admins" element={guard(['superadmin'], <ManageAdminsPage />)} />
+          <Route path="/superadmin/admins/:adminId" element={guard(['superadmin'], <AdminDetailPage />)} />
+          <Route path="/superadmin/credits" element={guard(['superadmin'], <CreditsPage />)} />
+          <Route path="/superadmin/transactions" element={guard(['superadmin'], <TransactionsPage />)} />
+          <Route path="/superadmin/reports" element={guard(['superadmin'], <ReportsPage />)} />
+          <Route path="/superadmin/audit" element={guard(['superadmin'], <AuditPage />)} />
+        </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
   );
 }

@@ -32,9 +32,15 @@ interface MoveInput {
   ip?: string;
 }
 
+import { HouseService } from '../house/house.service';
+
 @Injectable()
 export class LedgerService {
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  // constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly house: HouseService,
+  ) {}
 
   // ---------- Public operations ----------
 
@@ -52,7 +58,8 @@ export class LedgerService {
       throw new UnprocessableEntityException('Admin is suspended');
     }
 
-    const system = await this.systemWallet();
+    // const system = await this.systemWallet();
+    const system = { id: this.house.primary() }; // minting always comes from the first house wallet
     const adminWallet = await this.walletOf(admin.id);
 
     return this.moveFunds({
@@ -123,13 +130,29 @@ export class LedgerService {
     });
   }
 
-  async me(actor: AuthUser) {
-    // The superadmin has no personal wallet, so they see the Reserve Bank
-    const wallet =
-      actor.role === 'superadmin'
-        ? await this.systemWallet()
-        : await this.walletOf(actor.id);
+  // async me(actor: AuthUser) {
+  //   // The superadmin has no personal wallet, so they see the Reserve Bank
+  //   const wallet =
+  //     actor.role === 'superadmin'
+  //       ? await this.systemWallet()
+  //       : await this.walletOf(actor.id);
 
+  //   return {
+  //     balance: wallet.balance.toString(),
+  //     entries: await this.recentEntries(wallet.id),
+  //   };
+  // }
+  async me(actor: AuthUser) {
+    if (actor.role === 'superadmin') {
+      // The Reserve Bank is split across several house wallets, so show the total
+      const [row] = await this.db
+        .select({ total: sql<string>`coalesce(sum(${wallets.balance}), 0)::text` })
+        .from(wallets)
+        .where(eq(wallets.isSystem, true));
+      return { balance: row.total, entries: [] };
+    }
+
+    const wallet = await this.walletOf(actor.id);
     return {
       balance: wallet.balance.toString(),
       entries: await this.recentEntries(wallet.id),

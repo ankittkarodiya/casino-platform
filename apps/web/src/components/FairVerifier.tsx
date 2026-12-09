@@ -1,9 +1,16 @@
 import { useState } from 'react';
 import { hmacSha256Hex, rollFromHmac, sha256Hex } from '../lib/fair';
+import { limboFromHex, rouletteColor, rouletteFromHex, slotsFromHex } from '../lib/gameMath';
 
 interface Props {
   initialServerSeed?: string;
   initialClientSeed?: string;
+}
+
+interface Out {
+  hash: string;
+  hmac: string;
+  roll: number;
 }
 
 export default function FairVerifier({
@@ -14,7 +21,7 @@ export default function FairVerifier({
   const [clientSeed, setClientSeed] = useState(initialClientSeed);
   const [nonce, setNonce] = useState('0');
   const [error, setError] = useState<string | null>(null);
-  const [out, setOut] = useState<{ hash: string; hmac: string; roll: number } | null>(null);
+  const [out, setOut] = useState<Out | null>(null);
 
   async function verify() {
     const s = serverSeed.trim();
@@ -30,6 +37,8 @@ export default function FairVerifier({
     const hmac = await hmacSha256Hex(s, `${c}:${n}`);
     setOut({ hash, hmac, roll: rollFromHmac(hmac) });
   }
+
+  const pocket = out ? rouletteFromHex(out.hmac) : 0;
 
   return (
     <div>
@@ -72,12 +81,35 @@ export default function FairVerifier({
           <p className="mono">{out.hash}</p>
           <p className="small muted">HMAC-SHA256 result</p>
           <p className="mono">{out.hmac}</p>
-          <p>
-            Roll: <strong>{(out.roll / 100).toFixed(2)}</strong>
-            {'  ·  '}Coin flip: <strong>{out.roll < 5000 ? 'Heads' : 'Tails'}</strong>
-          </p>
+
+          <p className="small muted">What this bet gave in each game</p>
+          <ul className="status-list">
+            <li>
+              <span>Coin Flip</span>
+              <strong>{out.roll < 5000 ? 'Heads' : 'Tails'}</strong>
+            </li>
+            <li>
+              <span>Dice roll</span>
+              <strong>{(out.roll / 100).toFixed(2)}</strong>
+            </li>
+            <li>
+              <span>Limbo multiplier</span>
+              <strong>{(limboFromHex(out.hmac) / 100).toFixed(2)}×</strong>
+            </li>
+            <li>
+              <span>Roulette</span>
+              <strong>
+                {pocket} {rouletteColor(pocket)}
+              </strong>
+            </li>
+            <li>
+              <span>Slots</span>
+              <strong>{slotsFromHex(out.hmac).join(' ')}</strong>
+            </li>
+          </ul>
           <p className="small muted">
-            Dice wins "under X" when the roll is below X, and "over X" when it is X or higher.
+            Dice wins "under X" when the roll is below X and "over X" when it is X or higher. A bet only ever
+            uses the line of the game you played.
           </p>
         </div>
       )}

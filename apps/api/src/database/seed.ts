@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { hash } from 'bcryptjs';
 import { Pool } from 'pg';
@@ -9,6 +9,7 @@ async function main() {
   const url = process.env.DATABASE_URL;
   const username = process.env.SEED_SUPERADMIN_USERNAME?.toLowerCase();
   const password = process.env.SEED_SUPERADMIN_PASSWORD;
+  const shards = Math.max(1, Number(process.env.HOUSE_SHARDS ?? 8));
 
   if (!url || !username || !password) {
     throw new Error(
@@ -39,17 +40,18 @@ async function main() {
       console.log(`Created superadmin "${username}"`);
     }
 
-    const [systemWallet] = await tx
-      .select()
+    // The house (Reserve Bank) is split into several wallets so bets don't all queue at one row
+    const [{ count }] = await tx
+      .select({ count: sql<number>`count(*)::int` })
       .from(wallets)
-      .where(eq(wallets.isSystem, true))
-      .limit(1);
+      .where(eq(wallets.isSystem, true));
 
-    if (systemWallet) {
-      console.log('System wallet already exists, skipping');
+    const missing = shards - count;
+    if (missing > 0) {
+      await tx.insert(wallets).values(Array.from({ length: missing }, () => ({ isSystem: true })));
+      console.log(`Created ${missing} house wallet(s), ${shards} in total`);
     } else {
-      await tx.insert(wallets).values({ isSystem: true });
-      console.log('Created system wallet');
+      console.log(`House wallets: ${count} (already enough)`);
     }
   });
 

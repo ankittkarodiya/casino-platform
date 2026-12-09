@@ -10,24 +10,29 @@ import type { AuthUser } from '../auth/auth.types';
 import { DRIZZLE } from '../database/database.constants';
 import type { Database } from '../database/database.types';
 import { fairSeeds, gameRounds, wallets } from '../database/schema';
+import { HouseService } from '../house/house.service';
 import { postTransfer } from '../ledger/ledger-core';
-import { rollFor } from './fair';
+import { hmacHex } from './fair';
 import { FairService } from './fair.service';
 import {
-  payoutFor,
-  resolveCoinflip,
-  resolveDice,
-  type Resolution,
+  settleCoinflip,
+  settleDice,
+  settleLimbo,
+  settleRoulette,
+  settleSlots,
+  type RouletteKind,
+  type Settled,
 } from './games.logic';
 
-type GameName = 'coinflip' | 'dice';
+type GameName = 'coinflip' | 'dice' | 'limbo' | 'roulette' | 'slots';
 
 interface PlayInput {
   user: AuthUser;
   game: GameName;
   bet: number;
   params: Record<string, string | number>;
-  resolve: (roll: number) => Resolution;
+  // Turns this bet's secret numbers (an HMAC hex string) into a result and a payout
+  settle: (hex: string, bet: bigint) => Settled;
   idempotencyKey?: string;
 }
 
@@ -46,19 +51,16 @@ export class GamesService {
   constructor(
     @Inject(DRIZZLE) private readonly db: Database,
     private readonly fair: FairService,
+    private readonly house: HouseService,
   ) {}
 
-  coinflip(
-    user: AuthUser,
-    dto: { bet: number; choice: 'heads' | 'tails' },
-    idempotencyKey?: string,
-  ) {
+  coinflip(user: AuthUser, dto: { bet: number; choice: 'heads' | 'tails' }, idempotencyKey?: string) {
     return this.play({
       user,
       game: 'coinflip',
       bet: dto.bet,
       params: { choice: dto.choice },
-      resolve: (roll) => resolveCoinflip(dto.choice, roll),
+      settle: (hex, bet) => settleCoinflip(hex, bet, dto.choice),
       idempotencyKey,
     });
   }
@@ -73,7 +75,49 @@ export class GamesService {
       game: 'dice',
       bet: dto.bet,
       params: { direction: dto.direction, target: dto.target },
-      resolve: (roll) => resolveDice(dto.direction, dto.target, roll),
+      settle: (hex, bet) => settleDice(hex, bet, dto.direction, dto.target),
+      idempotencyKey,
+    });
+  }
+
+  limbo(user: AuthUser, dto: { bet: number; target: number }, idempotencyKey?: string) {
+    const targetX100 = Math.round(dto.target * 100);
+    return this.play({
+      user,
+      game: 'limbo',
+      bet: dto.bet,
+      params: { targetX100 },
+      settle: (hex, bet) => settleLimbo(hex, bet, targetX100),
+      idempotencyKey,
+    });
+  }
+
+  roulette(
+    user: AuthUser,
+    dto: { bet: number; kind: RouletteKind; number?: number },
+    idempotencyKey?: string,
+  ) {
+    if (dto.kind === 'straight' && dto.number === undefined) {
+      throw new BadRequestException('Pick a number from 0 to 36 for a straight bet');
+    }
+    const pick = dto.kind === 'straight' ? dto.number : undefined;
+    return this.play({
+      user,
+      game: 'roulette',
+      bet: dto.bet,
+      params: pick === undefined ? { kind: dto.kind } : { kind: dto.kind, number: pick },
+      settle: (hex, bet) => settleRoulette(hex, bet, dto.kind, pick),
+      idempotencyKey,
+    });
+  }
+
+  slots(user: AuthUser, dto: { bet: number }, idempotencyKey?: string) {
+    return this.play({
+      user,
+      game: 'slots',
+      bet: dto.bet,
+      params: {},
+      settle: (hex, bet) => settleSlots(hex, bet),
       idempotencyKey,
     });
   }
@@ -101,14 +145,15 @@ export class GamesService {
       .limit(50);
 
     return rows.map((r) => {
-      const result = r.result as { roll: number; won: boolean };
+      const result = r.result as { won: boolean; roll?: number; summary?: string };
       return {
         roundId: r.id,
         game: r.game,
         bet: r.bet.toString(),
         payout: r.payout.toString(),
         won: result.won,
-        roll: (result.roll / 100).toFixed(2),
+        roll: result.roll === undefined ? null : (result.roll / 100).toFixed(2),
+        summary: result.summary ?? null,
         params: r.params,
         fair: {
           serverSeedHash: r.serverSeedHash,
@@ -138,12 +183,10 @@ export class GamesService {
       .from(wallets)
       .where(eq(wallets.userId, user.id))
       .limit(1);
-    const [houseWallet] = await this.db
-      .select({ id: wallets.id })
-      .from(wallets)
-      .where(eq(wallets.isSystem, true))
-      .limit(1);
-    if (!playerWallet || !houseWallet) {
+
+    // Each player is tied to one house wallet, so bets from different players don't queue
+    const houseWallet = { id: this.house.forUser(user.id) };
+    if (!playerWallet) {
       throw new InternalServerErrorException('Wallet missing');
     }
 
@@ -165,9 +208,7 @@ export class GamesService {
             existing.bet === bet &&
             canonical(existing.params) === canonical(params);
           if (!same) {
-            throw new ConflictException(
-              'Idempotency-Key was already used for a different bet',
-            );
+            throw new ConflictException('Idempotency-Key was already used for a different bet');
           }
           const [oldSeed] = await tx
             .select()
@@ -178,10 +219,10 @@ export class GamesService {
         }
       }
 
-      // 3. The roll comes only from the sealed secret + client seed + counter
-      const roll = rollFor(seed.serverSeed, seed.clientSeed, seed.nonce);
-      const outcome = input.resolve(roll);
-      const payout = outcome.won ? payoutFor(bet, outcome.winningOutcomes) : 0n;
+      // 3. The result comes only from the sealed secret + client seed + counter
+      const hex = hmacHex(seed.serverSeed, seed.clientSeed, seed.nonce);
+      const settled = input.settle(hex, bet);
+      const payout = settled.payout;
       const meta = { game, nonce: seed.nonce };
 
       // 4. Stake goes to the house; throws "Insufficient balance" (and rolls
@@ -228,7 +269,7 @@ export class GamesService {
           bet,
           payout,
           params,
-          result: { roll, won: outcome.won },
+          result: { ...settled.result, won: settled.won },
           idempotencyKey: key,
           betTransactionId: betTx.transactionId,
           winTransactionId,
@@ -247,14 +288,16 @@ export class GamesService {
     round: typeof gameRounds.$inferSelect,
     seed: { serverSeedHash: string; clientSeed: string },
   ) {
-    const result = round.result as { roll: number; won: boolean };
+    const result = round.result as { won: boolean; roll?: number; summary?: string } & Record<string, unknown>;
     return {
       roundId: round.id,
       game: round.game,
       bet: round.bet.toString(),
       payout: round.payout.toString(),
       won: result.won,
-      roll: (result.roll / 100).toFixed(2),
+      roll: result.roll === undefined ? null : (result.roll / 100).toFixed(2),
+      summary: result.summary ?? null,
+      outcome: result, // the full result: number, color, reels, drawn multiplier...
       params: round.params,
       fair: {
         serverSeedHash: seed.serverSeedHash,

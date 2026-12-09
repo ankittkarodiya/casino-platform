@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { GAMES } from '../../games/registry';
+import GameTiles from '../../components/GameTiles';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips, formatSigned } from '../../lib/format';
 import { activityLabel, gameName } from '../../lib/labels';
@@ -87,16 +87,7 @@ export default function PlayerDashboardPage() {
         </div>
       </div>
 
-      <h2 className="lobby-title">Play now</h2>
-      <div className="grid">
-        {GAMES.filter((g) => g.component).map((g) => (
-          <Link key={g.id} to={`/games/${g.id}`} className="card game" data-game={g.id}>
-            <div className="emoji">{g.emoji}</div>
-            <h3>{g.name}</h3>
-            <p className="muted small">{g.tagline}</p>
-          </Link>
-        ))}
-      </div>
+      <GameTiles />
 
       <div className="card top-gap">
         <div className="panel-title-row">

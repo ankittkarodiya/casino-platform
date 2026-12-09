@@ -6,13 +6,15 @@ import type { DayRow, GameRow, ReportSummary } from '../reportTypes';
 import DailyBars from './DailyBars';
 import KpiCard from './KpiCard';
 
+import { GAME_NAMES } from '../lib/labels';
+
 const RANGES = [7, 30, 90];
 
-const GAME_NAMES: Record<string, string> = {
-  coinflip: 'Coin Flip',
-  dice: 'Dice',
-  crash: 'Crash',
-};
+// const GAME_NAMES: Record<string, string> = {
+//   coinflip: 'Coin Flip',
+//   dice: 'Dice',
+//   crash: 'Crash',
+// };
 
 interface Props {
   title: string;

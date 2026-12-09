@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { CrashModule } from './crash/crash.module';
 import { DatabaseModule } from './database/database.module';
 import { GamesModule } from './games/games.module';
+import { HouseModule } from './house/house.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { ReportsModule } from './reports/reports.module';
 import { SystemModule } from './system/system.module';
@@ -15,6 +16,7 @@ import { UsersModule } from './users/users.module';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
     DatabaseModule,
+    HouseModule,
     AuthModule,
     UsersModule,
     LedgerModule,

@@ -2,6 +2,9 @@ export const GAME_NAMES: Record<string, string> = {
   coinflip: 'Coin Flip',
   dice: 'Dice',
   crash: 'Crash',
+  limbo: 'Limbo',
+  roulette: 'Roulette',
+  slots: 'Slots',
 };
 
 export function gameName(game: string | null): string {

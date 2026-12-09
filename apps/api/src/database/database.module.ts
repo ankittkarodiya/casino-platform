@@ -15,7 +15,8 @@ import type { Database } from './database.types';
       useFactory: (config: ConfigService) =>
         new Pool({
           connectionString: config.getOrThrow<string>('DATABASE_URL'),
-          max: 20,
+          // max: 20,
+          max: Number(config.get('DB_POOL_MAX') ?? 20),
         }),
     },
     {

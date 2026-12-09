@@ -110,11 +110,15 @@ export default function Layout() {
       <div className="main">
         <header className="topbar">
           <Link to="/" className="brand brand-m">
-            ♠ <span>Casino</span>Platform
+            <span>♠</span>
+            <span className="brand-text">
+              <span className="gold">Casino</span>Platform
+            </span>
           </Link>
-          <span className={online ? 'online' : 'online off'}>
+
+          <span className={online ? 'online' : 'online off'} title={online ? 'Online' : 'Offline'}>
             <i className="dot" />
-            {online ? 'Online' : 'Offline'}
+            <span className="online-text">{online ? 'Online' : 'Offline'}</span>
           </span>
 
           <div className="topbar-right">

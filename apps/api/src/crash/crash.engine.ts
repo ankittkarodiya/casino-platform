@@ -16,6 +16,7 @@ import type { AuthUser } from '../auth/auth.types';
 import { DRIZZLE } from '../database/database.constants';
 import type { Database } from '../database/database.types';
 import { crashBets, crashRounds, wallets } from '../database/schema';
+import { HouseService } from '../house/house.service';
 import { postTransfer } from '../ledger/ledger-core';
 import {
   BETTING_MS,
@@ -33,6 +34,8 @@ type Phase = 'idle' | 'betting' | 'starting' | 'running' | 'crashed';
 export interface EngineEvent {
   event: string;
   data: unknown;
+  // Set = only this player's browser gets it. Not set = every connected player.
+  userId?: string;
 }
 
 export interface LiveBet {
@@ -40,6 +43,7 @@ export interface LiveBet {
   userId: string;
   username: string;
   walletId: string;
+  houseWalletId: string; // the house wallet that took this bet also pays its win
   bet: bigint;
   autoX100: number | null;
   cashing: boolean; // a cash-out is in progress (blocks duplicates)
@@ -63,7 +67,6 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
   // The gateway listens to this and forwards everything to the browsers
   readonly events = new Subject<EngineEvent>();
 
-  private houseWalletId = '';
   private stopped = false;
   private phase: Phase = 'idle';
   private round: {
@@ -84,23 +87,15 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
   private autoTimers = new Set<Timer>();
   private recent: RecentCrash[] = [];
 
-  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: Database,
+    private readonly house: HouseService,
+  ) {}
 
   // ---------- Lifecycle ----------
 
   async onModuleInit() {
-    const [house] = await this.db
-      .select({ id: wallets.id })
-      .from(wallets)
-      .where(eq(wallets.isSystem, true))
-      .limit(1);
-    if (!house) {
-      throw new InternalServerErrorException(
-        'System wallet missing, run: pnpm --filter api db:seed',
-      );
-    }
-    this.houseWalletId = house.id;
-
+    await this.house.ready();
     await this.recoverOrphans();
 
     this.recent = await this.db
@@ -125,7 +120,8 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
 
   // ---------- Public: what the controller and gateway use ----------
 
-  snapshot() {
+  // forUserId: the "bets" list only ever contains that player's own bet
+  snapshot(forUserId?: string) {
     const r = this.round;
     return {
       phase: this.phase,
@@ -136,12 +132,14 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
       startedAt: this.phase === 'running' ? this.startedEpoch : null,
       growthPerMs: GROWTH_PER_MS,
       crashPoint: this.phase === 'crashed' && r ? r.crashPoint : null,
-      bets: [...this.bets.values()].map((b) => ({
-        username: b.username,
-        bet: b.bet.toString(),
-        cashoutX100: b.cashoutX100,
-        payout: b.payout === null ? null : b.payout.toString(),
-      })),
+      bets: [...this.bets.values()]
+        .filter((b) => b.userId === forUserId)
+        .map((b) => ({
+          username: b.username,
+          bet: b.bet.toString(),
+          cashoutX100: b.cashoutX100,
+          payout: b.payout === null ? null : b.payout.toString(),
+        })),
       recent: this.recent,
     };
   }
@@ -168,13 +166,14 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
 
         const bet = BigInt(amount);
         const autoX100 = autoCashout === undefined ? null : Math.round(autoCashout * 100);
+        const houseWalletId = this.house.forUser(user.id);
 
         const { row, balance } = await this.db.transaction(async (tx) => {
-          // Stake goes from the player to the house, in the same transaction as the bet record
+          // Stake goes from the player to their house wallet, in the same transaction as the bet record
           const t = await postTransfer(tx, {
             type: 'bet',
             fromWalletId: wallet.id,
-            toWalletId: this.houseWalletId,
+            toWalletId: houseWalletId,
             amount: bet,
             createdBy: user.id,
             metadata: { game: 'crash', roundId: round.id },
@@ -197,13 +196,15 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
           userId: user.id,
           username: user.username,
           walletId: wallet.id,
+          houseWalletId,
           bet,
           autoX100,
           cashing: false,
           cashoutX100: null,
           payout: null,
         });
-        this.emit('crash:bet', { username: user.username, bet: bet.toString() });
+        // Private: only this player's browser gets it
+        this.emit('crash:bet', { username: user.username, bet: bet.toString() }, user.id);
 
         return {
           roundNumber: round.number,
@@ -388,7 +389,7 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
         const balance = await this.db.transaction(async (tx) => {
           const t = await postTransfer(tx, {
             type: 'win',
-            fromWalletId: this.houseWalletId,
+            fromWalletId: live.houseWalletId,
             toWalletId: live.walletId,
             amount: payout,
             createdBy: live.userId,
@@ -408,11 +409,12 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
 
         live.cashoutX100 = x100;
         live.payout = payout;
-        this.emit('crash:cashout', {
-          username: live.username,
-          cashoutX100: x100,
-          payout: payout.toString(),
-        });
+        // Private: only this player's browser gets it
+        this.emit(
+          'crash:cashout',
+          { username: live.username, cashoutX100: x100, payout: payout.toString() },
+          live.userId,
+        );
         return {
           roundNumber: round.number,
           multiplierX100: x100,
@@ -454,7 +456,7 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
           if (!w) return;
           await postTransfer(tx, {
             type: 'refund',
-            fromWalletId: this.houseWalletId,
+            fromWalletId: this.house.forUser(b.userId),
             toWalletId: w.id,
             amount: b.bet,
             createdBy: b.userId,
@@ -477,8 +479,8 @@ export class CrashEngine implements OnModuleInit, OnModuleDestroy {
 
   // ---------- Helpers ----------
 
-  private emit(event: string, data: unknown) {
-    this.events.next({ event, data });
+  private emit(event: string, data: unknown, userId?: string) {
+    this.events.next({ event, data, userId });
   }
 
   // Remember work that is still writing to the database, so we can wait for it
