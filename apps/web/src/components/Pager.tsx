@@ -1,17 +1,24 @@
+import { formatChips } from '../lib/format';
+
 interface Props {
   offset: number;
   limit: number;
-  count: number; // rows on this page
-  hasMore: boolean;
+  total: number;
   onChange: (offset: number) => void;
 }
 
-export default function Pager({ offset, limit, count, hasMore, onChange }: Props) {
-  if (offset === 0 && !hasMore) return null;
+export default function Pager({ offset, limit, total, onChange }: Props) {
+  if (total === 0) return null;
+
+  const from = offset + 1;
+  const to = Math.min(offset + limit, total);
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.floor(offset / limit) + 1;
+
   return (
     <div className="pager">
       <span className="muted small">
-        Showing {count === 0 ? 0 : offset + 1}–{offset + count}
+        Showing {formatChips(from)}–{formatChips(to)} of {formatChips(total)}
       </span>
       <div className="inline-form">
         <button
@@ -21,7 +28,14 @@ export default function Pager({ offset, limit, count, hasMore, onChange }: Props
         >
           ← Previous
         </button>
-        <button className="btn small ghost" disabled={!hasMore} onClick={() => onChange(offset + limit)}>
+        <span className="muted small">
+          Page {page} of {pages}
+        </span>
+        <button
+          className="btn small ghost"
+          disabled={offset + limit >= total}
+          onClick={() => onChange(offset + limit)}
+        >
           Next →
         </button>
       </div>

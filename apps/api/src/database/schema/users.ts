@@ -18,6 +18,9 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     role: roleEnum('role').notNull(),
     status: userStatusEnum('status').notNull().default('active'),
+
+    sessionId: uuid('session_id'),
+
     // Who created this user: player -> admin, admin -> superadmin, superadmin -> null
     parentId: uuid('parent_id').references((): AnyPgColumn => users.id),
     createdAt: timestamp('created_at', { withTimezone: true })

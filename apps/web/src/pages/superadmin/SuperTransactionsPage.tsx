@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import ListHeader from '../../components/ListHeader';
 import PageHeader from '../../components/PageHeader';
 import Pager from '../../components/Pager';
 import TxTable from '../../components/TxTable';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips } from '../../lib/format';
-import type { Paged, TxRow } from '../../dashTypes';
+import { usePaged } from '../../lib/usePaged';
+import type { TxRow } from '../../dashTypes';
 
-const LIMIT = 20;
 type Kind = 'credits' | 'games' | 'all';
 const KINDS: { id: Kind; label: string }[] = [
   { id: 'credits', label: 'Credits' },
@@ -27,8 +28,6 @@ export default function SuperTransactionsPage() {
   const [kind, setKind] = useState<Kind>('credits');
   const [groups, setGroups] = useState<GroupRow[] | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState<Paged<TxRow> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // One group per admin. The first one starts open.
@@ -48,35 +47,12 @@ export default function SuperTransactionsPage() {
     };
   }, []);
 
-  // Load the transactions of the open group
-  useEffect(() => {
-    if (!openId) return;
-    let cancelled = false;
-    setPage(null);
-    api<Paged<TxRow>>(`/reports/transactions?adminId=${openId}&kind=${kind}&limit=${LIMIT}&offset=${offset}`)
-      .then((p) => {
-        if (!cancelled) {
-          setPage(p);
-          setError(null);
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError(errorMessage(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [openId, kind, offset]);
-
-  function toggle(id: string) {
-    setOffset(0);
-    setOpenId((cur) => (cur === id ? null : id));
-  }
-
-  function pickKind(k: Kind) {
-    setKind(k);
-    setOffset(0);
-  }
+  // The transactions of the open group
+  const list = usePaged<TxRow>(
+    '/reports/transactions',
+    { adminId: openId ?? undefined, kind },
+    { limit: 20, enabled: openId !== null },
+  );
 
   return (
     <>
@@ -90,7 +66,7 @@ export default function SuperTransactionsPage() {
               key={k.id}
               type="button"
               className={k.id === kind ? 'seg on' : 'seg'}
-              onClick={() => pickKind(k.id)}
+              onClick={() => setKind(k.id)}
             >
               {k.label}
             </button>
@@ -99,6 +75,7 @@ export default function SuperTransactionsPage() {
       </PageHeader>
 
       {error && <div className="msg err">{error}</div>}
+      {list.error && <div className="msg err">{list.error}</div>}
 
       {groups === null ? (
         <p className="muted">Loading…</p>
@@ -111,7 +88,12 @@ export default function SuperTransactionsPage() {
           const open = g.id === openId;
           return (
             <div key={g.id} className="card group">
-              <button type="button" className="group-head" onClick={() => toggle(g.id)} aria-expanded={open}>
+              <button
+                type="button"
+                className="group-head"
+                onClick={() => setOpenId((cur) => (cur === g.id ? null : g.id))}
+                aria-expanded={open}
+              >
                 <span className="group-title">
                   {g.username}
                   <span className={`badge ${g.status}`}>{g.status}</span>
@@ -125,17 +107,22 @@ export default function SuperTransactionsPage() {
 
               {open && (
                 <div className="group-body">
-                  {page === null ? (
+                  <ListHeader
+                    total={list.total}
+                    loaded={list.loaded}
+                    limit={list.limit}
+                    onLimitChange={list.setLimit}
+                  />
+                  {list.rows === null ? (
                     <p className="muted">Loading…</p>
                   ) : (
                     <>
-                      <TxTable rows={page.rows} />
+                      <TxTable rows={list.rows} />
                       <Pager
-                        offset={offset}
-                        limit={LIMIT}
-                        count={page.rows.length}
-                        hasMore={page.hasMore}
-                        onChange={setOffset}
+                        offset={list.offset}
+                        limit={list.limit}
+                        total={list.total}
+                        onChange={list.setOffset}
                       />
                     </>
                   )}

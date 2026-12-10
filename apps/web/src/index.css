@@ -565,3 +565,33 @@ tr:last-child td { border-bottom: none; }
   .ginfo h3 { font-size: 0.95rem; }
   .ginfo p { display: none; }
 }
+
+
+/* ---------- Sidebar: username and logout ---------- */
+.side-user { padding: 0.7rem 0.8rem; margin-top: 0.4rem; border-top: 1px solid var(--border); font-weight: 700; overflow-wrap: anywhere; }
+
+/* ---------- Lists: total, rows per page, pager ---------- */
+.listhead { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.listtitle { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.listtitle h2 { margin: 0; }
+.count { font-size: 0.78rem; font-weight: 700; color: var(--muted); background: var(--panel2); padding: 0.15rem 0.6rem; border-radius: 999px; white-space: nowrap; }
+h2 .count { margin-left: 0.5rem; vertical-align: middle; }
+.sizepick { display: inline-flex; align-items: center; gap: 0.4rem; }
+.sizepick .select { padding: 0.3rem 0.6rem; }
+.tabs { display: flex; gap: 0.4rem; margin-bottom: 1rem; }
+.tabs .seg { flex: none; padding-left: 1.1rem; padding-right: 1.1rem; }
+
+/* ---------- Phone top bar: "CasinoPlatform" always visible ---------- */
+@media (max-width: 480px) {
+  .brand-text { display: inline; }
+  .brand { font-size: 1rem; }
+}
+@media (max-width: 360px) {
+  .brand { font-size: 0.9rem; }
+  .balance { font-size: 0.8rem; padding: 0.25rem 0.55rem; }
+}
+@media (max-width: 899px) {
+  .pager { flex-direction: column; align-items: stretch; }
+  .pager .inline-form { justify-content: space-between; }
+  .listhead .sizepick { margin-left: auto; }
+}

@@ -42,10 +42,18 @@ export class FeedController {
     return this.feed.audit(q.limit ?? 20, q.offset ?? 0);
   }
 
+  // Wallet statement (every chip movement)
   @Roles(Role.PLAYER)
   @Get('my-activity')
   myActivity(@CurrentUser() actor: AuthUser, @Query() q: PageQueryDto) {
     return this.feed.myActivity(actor.id, q.limit ?? 20, q.offset ?? 0);
+  }
+
+  // One row per game played
+  @Roles(Role.PLAYER)
+  @Get('my-rounds')
+  myRounds(@CurrentUser() actor: AuthUser, @Query() q: PageQueryDto) {
+    return this.feed.myRounds(actor.id, q.limit ?? 20, q.offset ?? 0);
   }
 
   @Roles(Role.PLAYER)

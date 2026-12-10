@@ -18,6 +18,7 @@ export interface AuditRow {
   createdAt: string;
 }
 
+// One line of the wallet statement
 export interface ActivityRow {
   id: string;
   type: string;
@@ -27,15 +28,26 @@ export interface ActivityRow {
   createdAt: string;
 }
 
+// One finished game
+export interface MyRound {
+  id: string;
+  game: string;
+  bet: string;
+  payout: string;
+  createdAt: string;
+  summary: string | null;
+}
+
 export interface Paged<T> {
   rows: T[];
-  hasMore: boolean;
+  total: number;
 }
 
 export interface MyStats {
   games: number;
   wins: number;
   losses: number;
+  pushes: number; // the stake came back unchanged
   net: string;
 }
 

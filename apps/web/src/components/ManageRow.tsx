@@ -12,10 +12,11 @@ interface Props {
   user: ManagedUser;
   actions: RowAction[];
   onToggleStatus: () => Promise<void>;
+  onReset?: () => void;
   ownerName?: string;
 }
 
-export default function ManageRow({ user, actions, onToggleStatus, ownerName }: Props) {
+export default function ManageRow({ user, actions, onToggleStatus, onReset, ownerName }: Props) {
   const [amount, setAmount] = useState('100');
   const [busy, setBusy] = useState(false);
 
@@ -65,6 +66,11 @@ export default function ManageRow({ user, actions, onToggleStatus, ownerName }: 
             {a.label}
           </button>
         ))}
+        {onReset && (
+          <button className="btn small ghost" disabled={busy} onClick={onReset}>
+            Reset password
+          </button>
+        )}
         <button className="btn small ghost" disabled={busy} onClick={() => wrap(onToggleStatus)}>
           {user.status === 'active' ? 'Suspend' : 'Activate'}
         </button>

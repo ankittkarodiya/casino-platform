@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import ManageRow from '../../components/ManageRow';
 import PageHeader from '../../components/PageHeader';
+import ResetPasswordDialog from '../../components/ResetPasswordDialog';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips } from '../../lib/format';
 import type { ManagedUser } from '../../types';
@@ -13,6 +14,7 @@ export default function PlayersPage() {
   const [showForm, setShowForm] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -51,7 +53,7 @@ export default function PlayersPage() {
     <>
       <PageHeader
         title="Players"
-        subtitle={`You hold ${formatChips(balance ?? 0)} credits. Give chips, take them back, or suspend a player.`}
+        subtitle={`You hold ${formatChips(balance ?? 0)} credits. Give chips, take them back, reset a forgotten password, or suspend a player.`}
       >
         <button className="btn primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Close' : 'Add player'}
@@ -74,7 +76,17 @@ export default function PlayersPage() {
       )}
 
       <div className="card">
-        <div className="toolbar">
+        <div className="listhead">
+          <div className="listtitle">
+            <h2>Your players</h2>
+            <span className="count">
+              {players === null
+                ? '…'
+                : search.trim()
+                  ? `${shown.length} of ${players.length}`
+                  : `${players.length} total`}
+            </span>
+          </div>
           <input
             className="input search"
             placeholder="Search players"
@@ -104,6 +116,7 @@ export default function PlayersPage() {
                   <ManageRow
                     key={p.id}
                     user={p}
+                    onReset={() => setResetTarget(p)}
                     actions={[
                       {
                         label: 'Give',
@@ -144,6 +157,20 @@ export default function PlayersPage() {
           </div>
         )}
       </div>
+
+      {resetTarget && (
+        <ResetPasswordDialog
+          username={resetTarget.username}
+          onClose={() => setResetTarget(null)}
+          onSubmit={async (newPassword) => {
+            await api(`/users/${resetTarget.id}/reset-password`, {
+              method: 'POST',
+              body: { newPassword },
+            });
+            setMsg({ kind: 'ok', text: `Password reset for ${resetTarget.username}. They are signed out.` });
+          }}
+        />
+      )}
     </>
   );
 }

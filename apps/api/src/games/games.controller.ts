@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Post, Query } from '@nestjs/common';
 import { Role } from '@casino/shared';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -9,6 +9,10 @@ import { LimboDto } from './dto/limbo.dto';
 import { RouletteDto } from './dto/roulette.dto';
 import { SlotsDto } from './dto/slots.dto';
 import { GamesService } from './games.service';
+
+import { HistoryQueryDto } from './dto/history-query.dto';
+
+
 
 @Controller('games')
 export class GamesController {
@@ -66,7 +70,12 @@ export class GamesController {
 
   @Roles(Role.PLAYER)
   @Get('history')
-  history(@CurrentUser() user: AuthUser) {
-    return this.gamesService.history(user);
+  history(@CurrentUser() user: AuthUser, @Query() q: HistoryQueryDto) {
+    return this.gamesService.history(user, {
+      game: q.game,
+      limit: q.limit ?? 10,
+      offset: q.offset ?? 0,
+    });
   }
+
 }

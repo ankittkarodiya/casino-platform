@@ -1,4 +1,4 @@
-import { OnModuleDestroy } from '@nestjs/common';
+import { Inject, OnModuleDestroy } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   OnGatewayConnection,
@@ -6,8 +6,12 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
+import { eq } from 'drizzle-orm';
 import type { Subscription } from 'rxjs';
 import type { Server, Socket } from 'socket.io';
+import { DRIZZLE } from '../database/database.constants';
+import type { Database } from '../database/database.types';
+import { users } from '../database/schema';
 import { CrashEngine } from './crash.engine';
 
 // The loudspeaker: forwards what the engine announces. Round events go to everyone,
@@ -20,6 +24,7 @@ export class CrashGateway implements OnGatewayInit, OnGatewayConnection, OnModul
   constructor(
     private readonly engine: CrashEngine,
     private readonly jwt: JwtService,
+    @Inject(DRIZZLE) private readonly db: Database,
   ) {}
 
   afterInit() {
@@ -33,7 +38,18 @@ export class CrashGateway implements OnGatewayInit, OnGatewayConnection, OnModul
     try {
       const token = (client.handshake.auth as { token?: string }).token;
       if (!token) throw new Error('missing token');
-      const payload = await this.jwt.verifyAsync<{ sub: string }>(token);
+      const payload = await this.jwt.verifyAsync<{ sub: string; sid?: string }>(token);
+
+      // Same rules as the normal API: active account and the current sign-in only
+      const [user] = await this.db
+        .select({ status: users.status, sessionId: users.sessionId })
+        .from(users)
+        .where(eq(users.id, payload.sub))
+        .limit(1);
+      if (!user || user.status !== 'active' || !payload.sid || user.sessionId !== payload.sid) {
+        throw new Error('session ended');
+      }
+
       await client.join('crash'); // only verified users get the round broadcasts
       await client.join(`user:${payload.sub}`); // and their own private messages
       client.emit('crash:snapshot', this.engine.snapshot(payload.sub));

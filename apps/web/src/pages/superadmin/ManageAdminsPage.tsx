@@ -4,6 +4,7 @@ import AdminReportRow from '../../components/AdminReportRow';
 import KpiCard from '../../components/KpiCard';
 import PageHeader from '../../components/PageHeader';
 import RangeSelect from '../../components/RangeSelect';
+import ResetPasswordDialog from '../../components/ResetPasswordDialog';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips } from '../../lib/format';
 import { reportQuery } from '../../lib/reportQuery';
@@ -18,6 +19,7 @@ export default function ManageAdminsPage() {
   const [showForm, setShowForm] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [resetTarget, setResetTarget] = useState<AdminRow | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -61,7 +63,7 @@ export default function ManageAdminsPage() {
     <>
       <PageHeader
         title="Manage Admins"
-        subtitle="Create admins, give them credits, open their players, suspend or reactivate them"
+        subtitle="Create admins, give them credits, reset forgotten passwords, open their players, suspend or reactivate them"
       >
         <RangeSelect value={days} onChange={setDays} />
         <button className="btn primary" onClick={() => setShowForm((s) => !s)}>
@@ -91,15 +93,25 @@ export default function ManageAdminsPage() {
       )}
 
       <div className="card">
-        <div className="toolbar">
+        <div className="listhead">
+          <div className="listtitle">
+            <h2>Admins</h2>
+            <span className="count">
+              {admins === null
+                ? '…'
+                : search.trim()
+                  ? `${shown.length} of ${admins.length}`
+                  : `${admins.length} total`}
+            </span>
+          </div>
           <input
             className="input search"
             placeholder="Search admins"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <span className="muted small">Numbers cover the last {days} days. New credits come out of the Reserve Bank.</span>
         </div>
+        <p className="muted small">Numbers cover the last {days} days. New credits come out of the Reserve Bank.</p>
 
         {admins === null ? (
           <p className="muted">Loading…</p>
@@ -124,6 +136,7 @@ export default function ManageAdminsPage() {
                   <AdminReportRow
                     key={a.id}
                     admin={a}
+                    onReset={() => setResetTarget(a)}
                     onMint={(amount) =>
                       run(`Minted ${formatChips(amount)} to ${a.username}`, () =>
                         api('/ledger/mint', {
@@ -148,6 +161,20 @@ export default function ManageAdminsPage() {
           </div>
         )}
       </div>
+
+      {resetTarget && (
+        <ResetPasswordDialog
+          username={resetTarget.username}
+          onClose={() => setResetTarget(null)}
+          onSubmit={async (newPassword) => {
+            await api(`/users/${resetTarget.id}/reset-password`, {
+              method: 'POST',
+              body: { newPassword },
+            });
+            setMsg({ kind: 'ok', text: `Password reset for ${resetTarget.username}. They are signed out.` });
+          }}
+        />
+      )}
     </>
   );
 }

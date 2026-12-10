@@ -129,4 +129,42 @@ export class UsersService {
 
     return { id: targetId, status };
   }
+
+  // Someone forgot their password: the person above them sets a new one, no old password needed.
+  // A superadmin can reset admins. An admin can reset their own players. Nobody else.
+  async resetPassword(actor: AuthUser, targetId: string, newPassword: string, ip?: string) {
+    const [target] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.id, targetId))
+      .limit(1);
+
+    const allowed =
+      !!target &&
+      (actor.role === 'superadmin'
+        ? target.role === 'admin'
+        : target.role === 'player' && target.parentId === actor.id);
+
+    // Out of scope looks exactly like "doesn't exist" so nothing leaks
+    if (!allowed) throw new NotFoundException('User not found');
+
+    const passwordHash = await hash(newPassword, 12);
+    await this.db.transaction(async (tx) => {
+      // Clearing the session signs them out everywhere, so only the new password works
+      await tx
+        .update(users)
+        .set({ passwordHash, sessionId: null, updatedAt: new Date() })
+        .where(eq(users.id, targetId));
+
+      await tx.insert(auditLogs).values({
+        actorId: actor.id,
+        action: 'user.password_reset',
+        targetType: 'user',
+        targetId,
+        ip,
+      });
+    });
+
+    return { ok: true };
+  }
 }

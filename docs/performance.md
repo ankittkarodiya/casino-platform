@@ -1,3 +1,8 @@
+<!-- To reset your own superadmin password from the terminal (VS Code zsh terminal): -->
+<!-- read -s "NEW_PASSWORD?New password: "; echo; export NEW_PASSWORD
+TARGET_USER=superadmin1234 pnpm --filter api exec tsx src/database/reset-password.ts -->
+
+
 # Performance notes
 
 Load test: k6, `loadtest/coinflip.js`. Each virtual user is one player placing 10-chip coin flips back to back for 30 seconds.

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { Role } from '@casino/shared';
 import type { AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
@@ -6,6 +6,10 @@ import { Roles } from '../auth/roles.decorator';
 import { CrashEngine, type RecentCrash } from './crash.engine';
 import { CrashService } from './crash.service';
 import { PlaceCrashBetDto } from './dto/place-crash-bet.dto';
+
+import { PageQueryDto } from '../reports/dto/feed-query.dto';
+
+
 
 @Controller('crash')
 export class CrashController {
@@ -47,8 +51,8 @@ export class CrashController {
 
   @Roles(Role.PLAYER)
   @Get('my-bets')
-  myBets(@CurrentUser() user: AuthUser) {
-    return this.crashService.myBets(user.id);
+  myBets(@CurrentUser() user: AuthUser, @Query() q: PageQueryDto) {
+    return this.crashService.myBets(user.id, q.limit ?? 10, q.offset ?? 0);
   }
 
   @Roles(Role.PLAYER)

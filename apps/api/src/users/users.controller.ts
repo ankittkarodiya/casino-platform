@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -13,6 +14,7 @@ import type { AuthedRequest, AuthUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { Roles } from '../auth/roles.decorator';
 import { CreateUserDto } from './dto/create-user.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateStatusDto } from './dto/update-status.dto';
 import { UsersService } from './users.service';
 
@@ -55,5 +57,18 @@ export class UsersController {
     @Req() req: AuthedRequest,
   ) {
     return this.usersService.setStatus(actor, id, dto.status, req.ip);
+  }
+
+  // Superadmin resets an admin's password. An admin resets their own player's password.
+  @Roles(Role.SUPERADMIN, Role.ADMIN)
+  @Post(':id/reset-password')
+  @HttpCode(200)
+  resetPassword(
+    @CurrentUser() actor: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ResetPasswordDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.usersService.resetPassword(actor, id, dto.newPassword, req.ip);
   }
 }

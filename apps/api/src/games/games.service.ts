@@ -5,7 +5,7 @@ import {
   Injectable,
   InternalServerErrorException,
 } from '@nestjs/common';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { AuthUser } from '../auth/auth.types';
 import { DRIZZLE } from '../database/database.constants';
 import type { Database } from '../database/database.types';
@@ -122,49 +122,60 @@ export class GamesService {
     });
   }
 
-  async history(user: AuthUser) {
-    const rows = await this.db
-      .select({
-        id: gameRounds.id,
-        game: gameRounds.game,
-        bet: gameRounds.bet,
-        payout: gameRounds.payout,
-        params: gameRounds.params,
-        result: gameRounds.result,
-        nonce: gameRounds.nonce,
-        createdAt: gameRounds.createdAt,
-        serverSeedHash: fairSeeds.serverSeedHash,
-        clientSeed: fairSeeds.clientSeed,
-        serverSeed: fairSeeds.serverSeed,
-        revealedAt: fairSeeds.revealedAt,
-      })
-      .from(gameRounds)
-      .innerJoin(fairSeeds, eq(fairSeeds.id, gameRounds.seedId))
-      .where(eq(gameRounds.userId, user.id))
-      .orderBy(desc(gameRounds.createdAt))
-      .limit(50);
+  async history(user: AuthUser, q: { game?: string; limit: number; offset: number }) {
+    const where = q.game
+      ? and(eq(gameRounds.userId, user.id), eq(gameRounds.game, q.game))
+      : eq(gameRounds.userId, user.id);
 
-    return rows.map((r) => {
-      const result = r.result as { won: boolean; roll?: number; summary?: string };
-      return {
-        roundId: r.id,
-        game: r.game,
-        bet: r.bet.toString(),
-        payout: r.payout.toString(),
-        won: result.won,
-        roll: result.roll === undefined ? null : (result.roll / 100).toFixed(2),
-        summary: result.summary ?? null,
-        params: r.params,
-        fair: {
-          serverSeedHash: r.serverSeedHash,
-          clientSeed: r.clientSeed,
-          nonce: r.nonce,
-          // The secret only appears once its seed pair has been rotated
-          serverSeed: r.revealedAt ? r.serverSeed : null,
-        },
-        createdAt: r.createdAt,
-      };
-    });
+    const [rows, counted] = await Promise.all([
+      this.db
+        .select({
+          id: gameRounds.id,
+          game: gameRounds.game,
+          bet: gameRounds.bet,
+          payout: gameRounds.payout,
+          params: gameRounds.params,
+          result: gameRounds.result,
+          nonce: gameRounds.nonce,
+          createdAt: gameRounds.createdAt,
+          serverSeedHash: fairSeeds.serverSeedHash,
+          clientSeed: fairSeeds.clientSeed,
+          serverSeed: fairSeeds.serverSeed,
+          revealedAt: fairSeeds.revealedAt,
+        })
+        .from(gameRounds)
+        .innerJoin(fairSeeds, eq(fairSeeds.id, gameRounds.seedId))
+        .where(where)
+        .orderBy(desc(gameRounds.createdAt))
+        .limit(q.limit)
+        .offset(q.offset),
+      this.db.select({ total: sql<number>`count(*)::int` }).from(gameRounds).where(where),
+    ]);
+
+    return {
+      rows: rows.map((r) => {
+        const result = r.result as { won: boolean; roll?: number; summary?: string };
+        return {
+          roundId: r.id,
+          game: r.game,
+          bet: r.bet.toString(),
+          payout: r.payout.toString(),
+          won: result.won,
+          roll: result.roll === undefined ? null : (result.roll / 100).toFixed(2),
+          summary: result.summary ?? null,
+          params: r.params,
+          fair: {
+            serverSeedHash: r.serverSeedHash,
+            clientSeed: r.clientSeed,
+            nonce: r.nonce,
+            // The secret only appears once its seed pair has been rotated
+            serverSeed: r.revealedAt ? r.serverSeed : null,
+          },
+          createdAt: r.createdAt,
+        };
+      }),
+      total: counted[0].total,
+    };
   }
 
   // ---------- The core: one bet, one transaction ----------

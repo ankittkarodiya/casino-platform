@@ -86,12 +86,15 @@ export default function FairnessPage() {
       </div>
 
       <div className="card">
-        <h2>Revealed seeds</h2>
+        {/* <h2>Revealed seeds</h2> */}
+        <h2>
+          Revealed seeds <span className="count">{revealed.length} total</span>
+        </h2>
         {revealed.length === 0 ? (
           <p className="muted">None yet. Play some rounds, then rotate.</p>
         ) : (
           <div className="table-wrap">
-            <table>
+            <table className="stack">
               <thead>
                 <tr>
                   <th>Revealed</th>
@@ -103,10 +106,10 @@ export default function FairnessPage() {
               <tbody>
                 {revealed.map((r) => (
                   <tr key={r.id}>
-                    <td>{new Date(r.revealedAt).toLocaleString()}</td>
-                    <td className="num">{r.betsPlayed}</td>
-                    <td className="mono">{r.serverSeedHash.slice(0, 16)}…</td>
-                    <td>
+                    <td className="first">{new Date(r.revealedAt).toLocaleString()}</td>
+                    <td className="num" data-label="Bets">{r.betsPlayed}</td>
+                    <td className="mono" data-label="Fingerprint">{r.serverSeedHash.slice(0, 16)}…</td>
+                    <td className="actions">
                       <button
                         className="btn small ghost"
                         onClick={() =>

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthContext';
 import KpiCard from '../../components/KpiCard';
 import PageHeader from '../../components/PageHeader';
 import ReportPanel from '../../components/ReportPanel';
@@ -11,12 +10,10 @@ import type { AdminRow, PlayerReportRow } from '../../reportTypes';
 
 export default function AdminDetailPage() {
   const { adminId = '' } = useParams();
-  const { refreshBalance } = useAuth();
   const [days, setDays] = useState(30);
   // undefined = still loading, null = no such admin
   const [admin, setAdmin] = useState<AdminRow | null | undefined>(undefined);
   const [players, setPlayers] = useState<PlayerReportRow[] | null>(null);
-  const [amount, setAmount] = useState('1000');
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -36,7 +33,7 @@ export default function AdminDetailPage() {
     setMsg(null);
     try {
       await fn();
-      await Promise.all([load(), refreshBalance()]);
+      await load();
       setMsg({ kind: 'ok', text: success });
     } catch (err) {
       setMsg({ kind: 'err', text: errorMessage(err) });
@@ -53,38 +50,12 @@ export default function AdminDetailPage() {
     );
   }
 
-  const n = Number(amount);
-  const mintOk = Number.isInteger(n) && n >= 1 && n <= 1_000_000_000;
-
   return (
     <>
       <Link to="/superadmin/admins" className="back">← All admins</Link>
 
       <PageHeader title={admin.username} subtitle="Admin overview and their players">
         <span className={`badge ${admin.status}`}>{admin.status}</span>
-        <div className="inline-form">
-          <input
-            className="input small"
-            inputMode="numeric"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 10))}
-          />
-          <button
-            className="btn primary"
-            disabled={!mintOk || admin.status !== 'active'}
-            onClick={() =>
-              run(`Minted ${formatChips(n)} to ${admin.username}`, () =>
-                api('/ledger/mint', {
-                  method: 'POST',
-                  body: { adminId: admin.id, amount: n },
-                  idempotencyKey: crypto.randomUUID(),
-                }),
-              )
-            }
-          >
-            Mint credits
-          </button>
-        </div>
       </PageHeader>
 
       {msg && <div className={`msg ${msg.kind}`}>{msg.text}</div>}
@@ -108,7 +79,13 @@ export default function AdminDetailPage() {
       />
 
       <div className="card">
-        <h2>Players of {admin.username}</h2>
+        <div className="listhead">
+          <div className="listtitle">
+            <h2>Players of {admin.username}</h2>
+            <span className="count">{players === null ? '…' : `${players.length} total`}</span>
+          </div>
+        </div>
+
         {players === null ? (
           <p className="muted">Loading…</p>
         ) : players.length === 0 ? (

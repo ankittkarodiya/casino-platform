@@ -1,14 +1,14 @@
-// Each browser TAB keeps its own login (sessionStorage), so one tab can be player1
-// while another tab is admin1.
 const TOKEN_KEY = 'casino_token';
 
-// Clean up the old shared token from before this change
+// Clean up the old shared token from before per-tab logins
 try {
   localStorage.removeItem(TOKEN_KEY);
 } catch {
   // ignore
 }
 
+// Each browser TAB keeps its own login (sessionStorage), so one tab can be player1
+// while another tab is admin1.
 export function getToken(): string | null {
   return sessionStorage.getItem(TOKEN_KEY);
 }
@@ -18,9 +18,9 @@ export function setToken(token: string | null): void {
   else sessionStorage.removeItem(TOKEN_KEY);
 }
 
-let onUnauthorized: (() => void) | null = null;
+let onUnauthorized: ((message: string) => void) | null = null;
 
-export function setUnauthorizedHandler(fn: (() => void) | null): void {
+export function setUnauthorizedHandler(fn: ((message: string) => void) | null): void {
   onUnauthorized = fn;
 }
 
@@ -70,9 +70,10 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
 
   if (!res.ok) {
-    if (res.status === 401 && path !== '/auth/login') onUnauthorized?.();
     const raw = (data as { message?: string | string[] } | null)?.message;
     const message = Array.isArray(raw) ? raw.join(', ') : raw;
+    const isSignIn = path === '/auth/login' || path === '/auth/superadmin/login';
+    if (res.status === 401 && !isSignIn) onUnauthorized?.(message ?? '');
     throw new ApiError(res.status, message ?? `Request failed (${res.status})`);
   }
 

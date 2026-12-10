@@ -6,7 +6,7 @@ import { errorMessage } from '../lib/api';
 
 // One page, two addresses: "public" for players and admins, "superadmin" for the owner
 export default function LoginPage({ portal = 'public' }: { portal?: 'public' | 'superadmin' }) {
-  const { user, loading, login } = useAuth();
+  const { user, loading, login, notice } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +36,8 @@ export default function LoginPage({ portal = 'public' }: { portal?: 'public' | '
         <p className="muted">
           {owner ? 'Authorised staff only.' : 'Play-money games. No real money, ever.'}
         </p>
+
+        {notice && <div className="msg err">{notice}</div>}
 
         <div className="field">
           <label>Username</label>

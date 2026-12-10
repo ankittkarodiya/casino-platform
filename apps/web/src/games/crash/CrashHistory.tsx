@@ -28,7 +28,7 @@ export default function CrashHistory({ recent }: { recent: CrashRecent[] }) {
       </div>
 
       <div className="table-wrap" style={{ marginTop: '1rem' }}>
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th>Round</th>
@@ -40,10 +40,10 @@ export default function CrashHistory({ recent }: { recent: CrashRecent[] }) {
           <tbody>
             {recent.slice(0, 8).map((r) => (
               <tr key={r.roundNumber}>
-                <td>#{r.roundNumber}</td>
-                <td className="num">{(r.crashPoint / 100).toFixed(2)}×</td>
-                <td className="mono">{r.serverSeedHash.slice(0, 20)}…</td>
-                <td>
+                <td className="first">#{r.roundNumber}</td>
+                <td className="num" data-label="Crashed at">{(r.crashPoint / 100).toFixed(2)}×</td>
+                <td className="mono" data-label="Fingerprint">{r.serverSeedHash.slice(0, 20)}…</td>
+                <td className="actions">
                   {checks[r.roundNumber] === 'ok' ? (
                     <span className="win-text">✓ Verified</span>
                   ) : checks[r.roundNumber] === 'bad' ? (

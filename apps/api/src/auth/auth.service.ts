@@ -1,15 +1,11 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { compare, hash, hashSync } from 'bcryptjs';
+import { compare, hashSync } from 'bcryptjs';
 import { eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { DRIZZLE } from '../database/database.constants';
 import type { Database } from '../database/database.types';
-import { auditLogs, users } from '../database/schema';
+import { users } from '../database/schema';
 import type { JwtPayload } from './auth.types';
 
 // Compared against when the username doesn't exist, so response time
@@ -44,45 +40,20 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // One active sign-in per account: this replaces any older one, which signs that device out
+    const sid = randomUUID();
+    await this.db.update(users).set({ sessionId: sid }).where(eq(users.id, user.id));
+
+    const payload: JwtPayload = { sub: user.id, role: user.role, sid };
     return {
-      accessToken: await this.tokenFor(user.id, user.role),
+      accessToken: await this.jwt.signAsync(payload),
       user: { id: user.id, username: user.username, role: user.role },
     };
   }
 
-  async changePassword(userId: string, current: string, next: string, ip?: string) {
-    const [user] = await this.db.select().from(users).where(eq(users.id, userId)).limit(1);
-    if (!user) throw new UnauthorizedException();
-
-    // 400, not 401: a 401 makes the browser think the session expired and logs the user out
-    if (!(await compare(current, user.passwordHash))) {
-      throw new BadRequestException('Current password is incorrect');
-    }
-    if (current === next) {
-      throw new BadRequestException('Choose a password different from the current one');
-    }
-
-    const passwordHash = await hash(next, 12);
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(users)
-        .set({ passwordHash, updatedAt: new Date() })
-        .where(eq(users.id, userId));
-      await tx.insert(auditLogs).values({
-        actorId: userId,
-        action: 'user.password_change',
-        targetType: 'user',
-        targetId: userId,
-        ip,
-      });
-    });
-
-    // A fresh token, so this browser stays signed in
-    return { ok: true, accessToken: await this.tokenFor(user.id, user.role) };
-  }
-
-  private tokenFor(userId: string, role: JwtPayload['role']) {
-    const payload: JwtPayload = { sub: userId, role };
-    return this.jwt.signAsync(payload);
+  // Ends the current sign-in on the server, so the token stops working everywhere
+  async logout(userId: string) {
+    await this.db.update(users).set({ sessionId: null }).where(eq(users.id, userId));
+    return { ok: true };
   }
 }

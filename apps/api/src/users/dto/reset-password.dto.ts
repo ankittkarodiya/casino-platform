@@ -1,11 +1,6 @@
 import { IsString, MaxLength, MinLength } from 'class-validator';
 
-export class ChangePasswordDto {
-  @IsString()
-  @MinLength(8)
-  @MaxLength(72)
-  currentPassword!: string;
-
+export class ResetPasswordDto {
   @IsString()
   @MinLength(8)
   @MaxLength(72)

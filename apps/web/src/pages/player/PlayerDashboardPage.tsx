@@ -4,24 +4,24 @@ import { useAuth } from '../../auth/AuthContext';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips, formatSigned } from '../../lib/format';
 import { gameName } from '../../lib/labels';
-import type { ActivityRow, MyStats, Paged } from '../../dashTypes';
+import type { MyRound, MyStats, Paged } from '../../dashTypes';
 
 export default function PlayerDashboardPage() {
   const { user, balance } = useAuth();
   const [stats, setStats] = useState<MyStats | null>(null);
-  const [recent, setRecent] = useState<ActivityRow[] | null>(null);
+  const [last, setLast] = useState<MyRound | null | undefined>(undefined); // undefined = loading
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       api<MyStats>('/reports/my-stats'),
-      api<Paged<ActivityRow>>('/reports/my-activity?limit=6'),
+      api<Paged<MyRound>>('/reports/my-rounds?limit=1'),
     ])
-      .then(([s, a]) => {
+      .then(([s, r]) => {
         if (cancelled) return;
         setStats(s);
-        setRecent(a.rows);
+        setLast(r.rows[0] ?? null);
       })
       .catch((e) => {
         if (!cancelled) setError(errorMessage(e));
@@ -31,9 +31,8 @@ export default function PlayerDashboardPage() {
     };
   }, []);
 
-  // The newest bet or win tells us how the last round went
-  const last = recent?.find((r) => r.type === 'win' || r.type === 'bet');
   const net = stats ? BigInt(stats.net) : 0n;
+  const lastProfit = last ? BigInt(last.payout) - BigInt(last.bet) : 0n;
 
   return (
     <>
@@ -57,18 +56,23 @@ export default function PlayerDashboardPage() {
 
       <div className="cols-2 top-gap">
         <div className="card center-col">
-          <h2>Last result</h2>
-          {!last ? (
+          <h2>Last game</h2>
+          {last === undefined ? (
+            <p className="muted">Loading…</p>
+          ) : last === null ? (
             <p className="muted">No games yet. Open the Games page to start.</p>
-          ) : last.type === 'win' ? (
-            <>
-              <div className="result-big win-text">+{formatChips(last.amount)}</div>
-              <p className="muted">You won a payout on {gameName(last.game)}</p>
-            </>
           ) : (
             <>
-              <div className="result-big lose-text">{formatSigned(BigInt(last.amount))}</div>
-              <p className="muted">You lost this round of {gameName(last.game)}</p>
+              <div
+                className={`result-big ${lastProfit > 0n ? 'win-text' : lastProfit < 0n ? 'lose-text' : ''}`}
+              >
+                {formatSigned(lastProfit)}
+              </div>
+              <p className="muted">
+                {lastProfit > 0n ? 'You won' : lastProfit < 0n ? 'You lost' : 'Stake returned'} on{' '}
+                {gameName(last.game)}
+                {last.summary ? ` · ${last.summary}` : ''}
+              </p>
             </>
           )}
         </div>
@@ -79,6 +83,9 @@ export default function PlayerDashboardPage() {
             <li><span>Total games</span><strong>{stats ? formatChips(stats.games) : '…'}</strong></li>
             <li><span>Wins</span><strong>{stats ? formatChips(stats.wins) : '…'}</strong></li>
             <li><span>Losses</span><strong>{stats ? formatChips(stats.losses) : '…'}</strong></li>
+            {stats && stats.pushes > 0 && (
+              <li><span>Stake returned</span><strong>{formatChips(stats.pushes)}</strong></li>
+            )}
             <li>
               <span>Net result</span>
               <strong className={net > 0n ? 'win-text' : net < 0n ? 'lose-text' : ''}>
@@ -86,6 +93,7 @@ export default function PlayerDashboardPage() {
               </strong>
             </li>
           </ul>
+          <p className="muted small">Counted per game, the same as the History page.</p>
         </div>
       </div>
     </>

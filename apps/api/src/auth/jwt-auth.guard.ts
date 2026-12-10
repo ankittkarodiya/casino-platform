@@ -48,6 +48,11 @@ export class JwtAuthGuard implements CanActivate {
       .limit(1);
     if (!user || user.status !== 'active') throw new UnauthorizedException();
 
+    // One active sign-in per account: a newer sign-in, a logout or a password reset ends this one
+    if (!payload.sid || user.sessionId !== payload.sid) {
+      throw new UnauthorizedException('SESSION_ENDED');
+    }
+
     request.user = { id: user.id, username: user.username, role: user.role };
     return true;
   }

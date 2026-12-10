@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { formatChips } from '../lib/format';
 import { PUBLIC_LOGIN_PATH } from '../lib/routes';
@@ -23,14 +22,12 @@ const NAVS: Record<Role, NavDef[]> = {
     { to: '/superadmin/transactions', label: 'Transactions', short: 'Ledger', icon: 'list' },
     { to: '/superadmin/reports', label: 'Reports', short: 'Reports', icon: 'chart' },
     { to: '/superadmin/audit', label: 'Audit Logs', short: 'Audit', icon: 'clipboard' },
-    { to: '/superadmin/account', label: 'Account', short: 'Account', icon: 'user' },
   ],
   admin: [
     { to: '/admin', label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
     { to: '/admin/players', label: 'Players', short: 'Players', icon: 'users' },
     { to: '/admin/transactions', label: 'Transactions', short: 'Ledger', icon: 'list' },
     { to: '/admin/reports', label: 'Reports', short: 'Reports', icon: 'chart' },
-    { to: '/admin/account', label: 'Account', short: 'Account', icon: 'user' },
   ],
   player: [
     { to: '/', label: 'Dashboard', short: 'Home', icon: 'grid', end: true },
@@ -48,24 +45,8 @@ const ROLE_LABEL: Record<Role, string> = {
 
 const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'navitem on' : 'navitem');
 
-function useOnline(): boolean {
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener('online', on);
-    window.addEventListener('offline', off);
-    return () => {
-      window.removeEventListener('online', on);
-      window.removeEventListener('offline', off);
-    };
-  }, []);
-  return online;
-}
-
 export default function Layout() {
   const { user, loading, balance, logout } = useAuth();
-  const online = useOnline();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const role = user?.role;
 
@@ -105,6 +86,14 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="side-spacer" />
+        <div className="side-user">{user.username}</div>
+        {/* The only logout button on desktop */}
+        <button type="button" className="navitem" onClick={() => setConfirmOpen(true)}>
+          <Icon name="logout" />
+          <span>Log out</span>
+        </button>
       </aside>
 
       <div className="main">
@@ -116,24 +105,20 @@ export default function Layout() {
             </span>
           </Link>
 
-          <span className={online ? 'online' : 'online off'} title={online ? 'Online' : 'Offline'}>
-            <i className="dot" />
-            <span className="online-text">{online ? 'Online' : 'Offline'}</span>
-          </span>
-
           <div className="topbar-right">
             <span className="balance">
               <small>{balanceLabel}</small>
               {balance === null ? '…' : formatChips(balance)}
             </span>
-            <span className="who">
-              {user.username}
-              <small>{ROLE_LABEL[user.role]}</small>
-            </span>
-            {/* The only logout button in the app */}
-            <button type="button" className="logout-btn" onClick={() => setConfirmOpen(true)} aria-label="Log out">
-              <LogOut size={18} />
-              <span>Log out</span>
+            {/* The only logout button on phones */}
+            <button
+              type="button"
+              className="icon-btn mobile-only"
+              onClick={() => setConfirmOpen(true)}
+              aria-label="Log out"
+              title="Log out"
+            >
+              <Icon name="logout" />
             </button>
           </div>
         </header>
@@ -160,7 +145,7 @@ export default function Layout() {
         cancelLabel="No"
         onConfirm={() => {
           setConfirmOpen(false);
-          logout();
+          void logout();
         }}
         onCancel={() => setConfirmOpen(false)}
       />

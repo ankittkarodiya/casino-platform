@@ -1,43 +1,29 @@
-import { useEffect, useState } from 'react';
+import ListHeader from '../../components/ListHeader';
 import PageHeader from '../../components/PageHeader';
 import Pager from '../../components/Pager';
-import { api, errorMessage } from '../../lib/api';
 import { formatChips } from '../../lib/format';
-import type { AuditRow, Paged } from '../../dashTypes';
-
-const LIMIT = 20;
+import { usePaged } from '../../lib/usePaged';
+import type { AuditRow } from '../../dashTypes';
 
 export default function AuditPage() {
-  const [offset, setOffset] = useState(0);
-  const [page, setPage] = useState<Paged<AuditRow> | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api<Paged<AuditRow>>(`/reports/audit?limit=${LIMIT}&offset=${offset}`)
-      .then((p) => {
-        if (!cancelled) {
-          setPage(p);
-          setError(null);
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) setError(errorMessage(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [offset]);
+  const list = usePaged<AuditRow>('/reports/audit', {}, { limit: 20 });
 
   return (
     <>
       <PageHeader title="Audit Logs" subtitle="Every admin action is recorded and cannot be edited" />
-      {error && <div className="msg err">{error}</div>}
+      {list.error && <div className="msg err">{list.error}</div>}
 
       <div className="card">
-        {page === null ? (
+        <ListHeader
+          total={list.total}
+          loaded={list.loaded}
+          limit={list.limit}
+          onLimitChange={list.setLimit}
+        />
+
+        {list.rows === null ? (
           <p className="muted">Loading…</p>
-        ) : page.rows.length === 0 ? (
+        ) : list.rows.length === 0 ? (
           <p className="muted">No actions recorded yet.</p>
         ) : (
           <>
@@ -54,7 +40,7 @@ export default function AuditPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {page.rows.map((r) => (
+                  {list.rows.map((r) => (
                     <tr key={r.id}>
                       <td className="first muted small">{new Date(r.createdAt).toLocaleString()}</td>
                       <td data-label="Actor">{r.actor}</td>
@@ -69,13 +55,7 @@ export default function AuditPage() {
                 </tbody>
               </table>
             </div>
-            <Pager
-              offset={offset}
-              limit={LIMIT}
-              count={page.rows.length}
-              hasMore={page.hasMore}
-              onChange={setOffset}
-            />
+            <Pager offset={list.offset} limit={list.limit} total={list.total} onChange={list.setOffset} />
           </>
         )}
       </div>

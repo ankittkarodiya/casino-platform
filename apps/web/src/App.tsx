@@ -13,7 +13,6 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import PlayersPage from './pages/admin/PlayersPage';
 import HistoryPage from './pages/player/HistoryPage';
 import PlayerDashboardPage from './pages/player/PlayerDashboardPage';
-import AccountPage from './pages/shared/AccountPage';
 import ReportsPage from './pages/shared/ReportsPage';
 import TransactionsPage from './pages/shared/TransactionsPage';
 import AdminDetailPage from './pages/superadmin/AdminDetailPage';
@@ -76,7 +75,6 @@ export default function App() {
           <Route path="/admin/players" element={guard(['admin'], <PlayersPage />)} />
           <Route path="/admin/transactions" element={guard(['admin'], <TransactionsPage />)} />
           <Route path="/admin/reports" element={guard(['admin'], <ReportsPage />)} />
-          <Route path="/admin/account" element={guard(['admin'], <AccountPage />)} />
 
           {/* Super admin */}
           <Route path="/superadmin" element={guard(['superadmin'], <SuperDashboardPage />)} />
@@ -85,7 +83,6 @@ export default function App() {
           <Route path="/superadmin/transactions" element={guard(['superadmin'], <SuperTransactionsPage />)} />
           <Route path="/superadmin/reports" element={guard(['superadmin'], <ReportsPage />)} />
           <Route path="/superadmin/audit" element={guard(['superadmin'], <AuditPage />)} />
-          <Route path="/superadmin/account" element={guard(['superadmin'], <AccountPage />)} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

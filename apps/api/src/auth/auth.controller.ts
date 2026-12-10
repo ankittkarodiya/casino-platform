@@ -1,8 +1,7 @@
-import { Body, Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import type { AuthedRequest, AuthUser } from './auth.types';
+import type { AuthUser } from './auth.types';
 import { CurrentUser } from './current-user.decorator';
-import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { Public } from './public.decorator';
 
@@ -31,13 +30,9 @@ export class AuthController {
     return user;
   }
 
-  @Post('change-password')
+  @Post('logout')
   @HttpCode(200)
-  changePassword(
-    @CurrentUser() user: AuthUser,
-    @Body() dto: ChangePasswordDto,
-    @Req() req: AuthedRequest,
-  ) {
-    return this.authService.changePassword(user.id, dto.currentPassword, dto.newPassword, req.ip);
+  logout(@CurrentUser() user: AuthUser) {
+    return this.authService.logout(user.id);
   }
 }

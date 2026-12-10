@@ -16,17 +16,21 @@ interface AuthState {
   user: User | null;
   loading: boolean;
   balance: string | null;
+  notice: string | null; // e.g. "signed in on another device"
   login: (username: string, password: string, portal?: LoginPortal) => Promise<User>;
-  logout: () => void;
+  logout: () => Promise<void>;
   refreshBalance: () => Promise<void>;
   setBalance: (balance: string) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
+const SESSION_ENDED_TEXT = 'You were signed out because this account signed in on another device.';
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [balance, setBalance] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(() => !!getToken());
 
   const refreshBalance = useCallback(async () => {
@@ -38,17 +42,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const logout = useCallback(() => {
+  // Forget the login in this browser (no server call)
+  const clearSession = useCallback((reason: string | null) => {
     setToken(null);
     setUser(null);
     setBalance(null);
+    setNotice(reason);
   }, []);
 
-  // Any 401 from the API (expired or suspended) logs the user out
+  // The user pressed "Log out": end the session on the server too
+  const logout = useCallback(async () => {
+    try {
+      await api('/auth/logout', { method: 'POST', body: {} });
+    } catch {
+      // already signed out
+    }
+    clearSession(null);
+  }, [clearSession]);
+
+  // Any 401 from the API (expired, suspended, or signed in elsewhere) clears this login
   useEffect(() => {
-    setUnauthorizedHandler(logout);
+    setUnauthorizedHandler((message) =>
+      clearSession(message === 'SESSION_ENDED' ? SESSION_ENDED_TEXT : null),
+    );
     return () => setUnauthorizedHandler(null);
-  }, [logout]);
+  }, [clearSession]);
 
   // On page load, restore the session if a token is saved
   useEffect(() => {
@@ -70,6 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { username, password },
       });
       setToken(r.accessToken);
+      setNotice(null);
       setUser(r.user);
       await refreshBalance();
       return r.user;
@@ -78,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ user, loading, balance, login, logout, refreshBalance, setBalance }),
-    [user, loading, balance, login, logout, refreshBalance],
+    () => ({ user, loading, balance, notice, login, logout, refreshBalance, setBalance }),
+    [user, loading, balance, notice, login, logout, refreshBalance],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
