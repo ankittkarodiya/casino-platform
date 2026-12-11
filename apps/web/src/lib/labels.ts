@@ -5,6 +5,7 @@ export const GAME_NAMES: Record<string, string> = {
   limbo: 'Limbo',
   roulette: 'Roulette',
   slots: 'Slots',
+  hop: 'Road Hop',
 };
 
 export function gameName(game: string | null): string {

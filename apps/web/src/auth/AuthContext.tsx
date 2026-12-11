@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { api, getToken, setToken, setUnauthorizedHandler } from '../lib/api';
 import type { User } from '../types';
+import { rememberPortal } from '../lib/portal';
 
 export type LoginPortal = 'public' | 'superadmin';
 
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { username, password },
       });
       setToken(r.accessToken);
+      rememberPortal(portal);
       setNotice(null);
       setUser(r.user);
       await refreshBalance();

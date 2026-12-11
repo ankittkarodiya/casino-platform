@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { formatChips } from '../lib/format';
-import { PUBLIC_LOGIN_PATH } from '../lib/routes';
+import { loginPath } from '../lib/portal';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import type { Role } from '../types';
 import ConfirmDialog from './ConfirmDialog';
 import Icon, { type IconName } from './Icon';
@@ -47,6 +48,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'navitem 
 
 export default function Layout() {
   const { user, loading, balance, logout } = useAuth();
+  const mobile = useMediaQuery('(max-width: 899px)');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const role = user?.role;
 
@@ -60,8 +62,8 @@ export default function Layout() {
   }, [role]);
 
   if (loading) return <div className="center">Loading…</div>;
-  // Everyone is sent to the normal login, so the superadmin's private address is never revealed
-  if (!user) return <Navigate to={PUBLIC_LOGIN_PATH} replace />;
+  // The owner goes back to the owner address. Everyone else goes to the normal login.
+  if (!user) return <Navigate to={loginPath()} replace />;
 
   const nav = NAVS[user.role];
   const balanceLabel =
@@ -69,57 +71,63 @@ export default function Layout() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <Link to="/" className="side-brand">
-          <span className="logo">♠</span>
-          <span>
-            <b>CasinoPlatform</b>
-            <small>{ROLE_LABEL[user.role]}</small>
-          </span>
-        </Link>
+      {/* Wide screens: sidebar with the one and only logout button */}
+      {!mobile && (
+        <aside className="sidebar">
+          <Link to="/" className="side-brand">
+            <span className="logo">♠</span>
+            <span>
+              <b>CasinoPlatform</b>
+              <small>{ROLE_LABEL[user.role]}</small>
+            </span>
+          </Link>
 
-        <nav className="side-nav" aria-label="Main">
-          {nav.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
+          <nav className="side-nav" aria-label="Main">
+            {nav.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
+                <Icon name={item.icon} />
+                <span>{item.label}</span>
+              </NavLink>
+            ))}
+          </nav>
 
-        <div className="side-spacer" />
-        <div className="side-user">{user.username}</div>
-        {/* The only logout button on desktop */}
-        <button type="button" className="navitem" onClick={() => setConfirmOpen(true)}>
-          <Icon name="logout" />
-          <span>Log out</span>
-        </button>
-      </aside>
+          <div className="side-spacer" />
+          <div className="side-user">{user.username}</div>
+          <button type="button" className="navitem" onClick={() => setConfirmOpen(true)}>
+            <Icon name="logout" />
+            <span>Log out</span>
+          </button>
+        </aside>
+      )}
 
       <div className="main">
         <header className="topbar">
-          <Link to="/" className="brand brand-m">
-            <span>♠</span>
-            <span className="brand-text">
-              <span className="gold">Casino</span>Platform
-            </span>
-          </Link>
+          {mobile && (
+            <Link to="/" className="brand brand-m">
+              <span>♠</span>
+              <span className="brand-text">
+                <span className="gold">Casino</span>Platform
+              </span>
+            </Link>
+          )}
 
           <div className="topbar-right">
             <span className="balance">
               <small>{balanceLabel}</small>
               {balance === null ? '…' : formatChips(balance)}
             </span>
-            {/* The only logout button on phones */}
-            <button
-              type="button"
-              className="icon-btn mobile-only"
-              onClick={() => setConfirmOpen(true)}
-              aria-label="Log out"
-              title="Log out"
-            >
-              <Icon name="logout" />
-            </button>
+            {/* Phones: the one and only logout button */}
+            {mobile && (
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setConfirmOpen(true)}
+                aria-label="Log out"
+                title="Log out"
+              >
+                <Icon name="logout" />
+              </button>
+            )}
           </div>
         </header>
 
@@ -128,14 +136,16 @@ export default function Layout() {
         </main>
       </div>
 
-      <nav className="tabbar" aria-label="Main">
-        {nav.map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
-            <Icon name={item.icon} />
-            <span>{item.short}</span>
-          </NavLink>
-        ))}
-      </nav>
+      {mobile && (
+        <nav className="tabbar" aria-label="Main">
+          {nav.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
+              <Icon name={item.icon} />
+              <span>{item.short}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

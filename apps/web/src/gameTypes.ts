@@ -15,3 +15,21 @@ export interface PlayResultV2 {
   balance?: string;
   createdAt: string;
 }
+
+
+// A Road Hop game as the server describes it
+export interface HopState {
+  id: string;
+  difficulty: 'easy' | 'medium' | 'hard';
+  bet: string;
+  steps: number;
+  status: 'active' | 'cashed' | 'busted';
+  maxSteps: number;
+  multiplierX100: number;
+  nextMultiplierX100: number | null;
+  survivalPct: number;
+  ladder: number[];
+  payout: string | null;
+  fair: { serverSeedHash: string; clientSeed: string; nonce: number };
+  balance?: string;
+}

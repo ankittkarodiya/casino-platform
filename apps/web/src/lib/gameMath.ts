@@ -44,3 +44,22 @@ export function slotsFromHex(hex: string): string[] {
   const n = parseInt(hex.slice(0, 4), 16);
   return [n >> 11, (n >> 6) & 31, (n >> 1) & 31].map((i) => SLOT_STRIP[i]);
 }
+
+
+// ---------- Road Hop ----------
+// Must match apps/api/src/hop/hop.logic.ts. The chance one hop is safe is num / den.
+export const HOP_DIFFICULTIES = {
+  easy: { num: 24, den: 25 },
+  medium: { num: 17, den: 20 },
+  hard: { num: 3, den: 4 },
+} as const;
+
+export type HopDifficulty = keyof typeof HOP_DIFFICULTIES;
+
+// Multiplier after `steps` safe hops, in hundredths
+export function hopMultiplierX100(d: HopDifficulty, steps: number): number {
+  if (steps <= 0) return 100;
+  const { num, den } = HOP_DIFFICULTIES[d];
+  const k = BigInt(steps);
+  return Number((99n * BigInt(den) ** k) / BigInt(num) ** k);
+}

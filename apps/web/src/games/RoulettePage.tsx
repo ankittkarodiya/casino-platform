@@ -5,7 +5,6 @@ import { formatSigned, isValidBet } from '../lib/format';
 import { rouletteColor } from '../lib/gameMath';
 import type { PlayResultV2 } from '../gameTypes';
 import BetPanel from './BetPanel';
-import RoundsTable from './RoundsTable';
 
 type Kind =
   | 'red'
@@ -42,11 +41,14 @@ export default function RoulettePage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PlayResultV2 | null>(null);
   const [shown, setShown] = useState<number | null>(null);
-  const [refreshKey, setRefreshKey] = useState(0);
 
   const pays = kind === 'straight' ? 36 : (OUTSIDE.find((o) => o.kind === kind)?.pays ?? 2);
   const label =
-    kind === 'straight' ? (num === null ? 'a number' : `number ${num}`) : OUTSIDE.find((o) => o.kind === kind)?.label;
+    kind === 'straight'
+      ? num === null
+        ? 'a number'
+        : `number ${num}`
+      : OUTSIDE.find((o) => o.kind === kind)?.label;
   const canPlay = isValidBet(bet) && (kind !== 'straight' || num !== null);
 
   function pickOutside(k: Kind) {
@@ -88,7 +90,6 @@ export default function RoulettePage() {
       await roll(r.outcome.number as number);
       setResult(r);
       if (r.balance) setBalance(r.balance);
-      setRefreshKey((k) => k + 1);
     } catch (err) {
       setError(errorMessage(err));
       setShown(null);
@@ -101,86 +102,69 @@ export default function RoulettePage() {
   const wheelClass = shown === null ? 'idle' : rouletteColor(shown);
 
   return (
-    <>
-      <h1>🎡 Roulette</h1>
-      <p className="muted">European wheel with a single zero. Outside bets pay 2× or 3×, a single number pays 36×.</p>
+    <div className="game-layout">
+      <div className="card">
+        <BetPanel bet={bet} onChange={setBet} disabled={busy} />
 
-      <div className="game-layout">
-        <div className="card">
-          <BetPanel bet={bet} onChange={setBet} disabled={busy} />
-
-          <div className="field">
-            <label>Outside bets</label>
-            <div className="outside">
-              {OUTSIDE.map((o) => (
-                <button
-                  key={o.kind}
-                  type="button"
-                  disabled={busy}
-                  className={`${kind === o.kind ? 'seg on' : 'seg'} ${o.tone ?? ''}`}
-                  onClick={() => pickOutside(o.kind)}
-                >
-                  {o.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="field">
-            <label>Or one number (pays 36×)</label>
-            <div className="rgrid">
+        <div className="field">
+          <label>Outside bets</label>
+          <div className="outside">
+            {OUTSIDE.map((o) => (
               <button
+                key={o.kind}
                 type="button"
                 disabled={busy}
-                className={`rcell green ${kind === 'straight' && num === 0 ? 'on' : ''}`}
-                onClick={() => pickNumber(0)}
+                className={`${kind === o.kind ? 'seg on' : 'seg'} ${o.tone ?? ''}`}
+                onClick={() => pickOutside(o.kind)}
               >
-                0
+                {o.label}
               </button>
-              {NUMBERS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  disabled={busy}
-                  className={`rcell ${rouletteColor(n)} ${kind === 'straight' && num === n ? 'on' : ''}`}
-                  onClick={() => pickNumber(n)}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
+        </div>
 
-          <p className="hint">
-            Your bet: <strong>{label}</strong> · pays {pays}×
-          </p>
-          <button className="btn primary block" onClick={spin} disabled={busy || !canPlay}>
-            {busy ? 'Spinning…' : 'Spin'}
+        <p className="hint">
+          Your bet: <strong>{label}</strong> · pays {pays}×
+        </p>
+        <button className="btn primary block" onClick={spin} disabled={busy || !canPlay}>
+          {busy ? 'Spinning…' : 'Spin'}
+        </button>
+        {error && <div className="msg err">{error}</div>}
+      </div>
+
+      <div className="card center-col roulette-stage">
+        <div className={`rwheel ${wheelClass}`}>{shown === null ? '?' : shown}</div>
+        {result ? (
+          <h2 className={result.won ? 'win-text' : 'lose-text'}>
+            {String(result.outcome.number)} {String(result.outcome.color)} ·{' '}
+            {result.won ? 'You won' : 'You lost'} {formatSigned(profit)}
+          </h2>
+        ) : (
+          <p className="muted">{busy ? 'No more bets…' : 'Tap a number or pick an outside bet, then spin.'}</p>
+        )}
+
+        <div className="rboard" aria-label="Roulette numbers">
+          <button
+            type="button"
+            disabled={busy}
+            className={`rcell green ${kind === 'straight' && num === 0 ? 'on' : ''}`}
+            onClick={() => pickNumber(0)}
+          >
+            0
           </button>
-          {error && <div className="msg err">{error}</div>}
-        </div>
-
-        <div className="card center-col">
-          <div className={`rwheel ${wheelClass}`}>{shown === null ? '?' : shown}</div>
-          {result ? (
-            <>
-              <h2 className={result.won ? 'win-text' : 'lose-text'}>
-                {result.won ? 'You won' : 'You lost'} {formatSigned(profit)}
-              </h2>
-              <p className="muted small">
-                {String(result.outcome.number)} {String(result.outcome.color)} · nonce {result.fair.nonce}
-              </p>
-            </>
-          ) : (
-            <p className="muted">{busy ? 'No more bets…' : 'Place a bet and spin.'}</p>
-          )}
+          {NUMBERS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              disabled={busy}
+              className={`rcell ${rouletteColor(n)} ${kind === 'straight' && num === n ? 'on' : ''}`}
+              onClick={() => pickNumber(n)}
+            >
+              {n}
+            </button>
+          ))}
         </div>
       </div>
-
-      <div className="card">
-        <h2>Your recent spins</h2>
-        <RoundsTable game="roulette" refreshKey={refreshKey} />
-      </div>
-    </>
+    </div>
   );
 }

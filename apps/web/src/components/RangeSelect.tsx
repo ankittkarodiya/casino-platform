@@ -11,7 +11,7 @@ export default function RangeSelect({ value, onChange }: Props) {
       onChange={(e) => onChange(Number(e.target.value))}
       aria-label="Date range"
     >
-      {[7, 30, 90].map((d) => (
+      {[7, 30, 90, 365].map((d) => (
         <option key={d} value={d}>
           Last {d} days
         </option>

@@ -2,24 +2,27 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import ManageRow from '../../components/ManageRow';
 import PageHeader from '../../components/PageHeader';
+import RangeSelect from '../../components/RangeSelect';
 import ResetPasswordDialog from '../../components/ResetPasswordDialog';
 import { api, errorMessage } from '../../lib/api';
 import { formatChips } from '../../lib/format';
-import type { ManagedUser } from '../../types';
+import { reportQuery } from '../../lib/reportQuery';
+import type { PlayerReportRow } from '../../reportTypes';
 
 export default function PlayersPage() {
   const { balance, refreshBalance } = useAuth();
-  const [players, setPlayers] = useState<ManagedUser[] | null>(null);
+  const [days, setDays] = useState(30);
+  const [players, setPlayers] = useState<PlayerReportRow[] | null>(null);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [resetTarget, setResetTarget] = useState<ManagedUser | null>(null);
+  const [resetTarget, setResetTarget] = useState<PlayerReportRow | null>(null);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    setPlayers(await api<ManagedUser[]>('/users'));
-  }, []);
+    setPlayers(await api<PlayerReportRow[]>(`/reports/players${reportQuery(days)}`));
+  }, [days]);
 
   useEffect(() => {
     load().catch((e) => setMsg({ kind: 'err', text: errorMessage(e) }));
@@ -53,8 +56,9 @@ export default function PlayersPage() {
     <>
       <PageHeader
         title="Players"
-        subtitle={`You hold ${formatChips(balance ?? 0)} credits. Give chips, take them back, reset a forgotten password, or suspend a player.`}
+        subtitle={`You hold ${formatChips(balance ?? 0)} credits. Profit / loss is each player's result over the selected period (green = the player is up).`}
       >
+        <RangeSelect value={days} onChange={setDays} />
         <button className="btn primary" onClick={() => setShowForm((s) => !s)}>
           {showForm ? 'Close' : 'Add player'}
         </button>
@@ -107,6 +111,8 @@ export default function PlayersPage() {
                   <th>Player</th>
                   <th>Status</th>
                   <th className="num">Chips</th>
+                  <th className="num">Bets</th>
+                  <th className="num">Profit / loss</th>
                   <th>Amount</th>
                   <th>Actions</th>
                 </tr>

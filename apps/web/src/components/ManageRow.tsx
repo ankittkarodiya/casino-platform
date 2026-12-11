@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { formatChips } from '../lib/format';
-import type { ManagedUser } from '../types';
+import { formatChips, formatSigned } from '../lib/format';
+import type { PlayerReportRow } from '../reportTypes';
 
 export interface RowAction {
   label: string;
@@ -9,19 +9,20 @@ export interface RowAction {
 }
 
 interface Props {
-  user: ManagedUser;
+  user: PlayerReportRow;
   actions: RowAction[];
   onToggleStatus: () => Promise<void>;
   onReset?: () => void;
-  ownerName?: string;
 }
 
-export default function ManageRow({ user, actions, onToggleStatus, onReset, ownerName }: Props) {
+export default function ManageRow({ user, actions, onToggleStatus, onReset }: Props) {
   const [amount, setAmount] = useState('100');
   const [busy, setBusy] = useState(false);
 
   const n = Number(amount);
   const valid = Number.isInteger(n) && n >= 1 && n <= 1_000_000_000;
+  // The player's result is the mirror image of the house's
+  const net = -BigInt(user.houseProfit);
 
   async function wrap(fn: () => Promise<void>) {
     setBusy(true);
@@ -34,15 +35,21 @@ export default function ManageRow({ user, actions, onToggleStatus, onReset, owne
 
   return (
     <tr>
-      <td className="first">
-        {user.username}
-        {ownerName && <div className="muted small">under {ownerName}</div>}
-      </td>
+      <td className="first">{user.username}</td>
       <td data-label="Status">
         <span className={`badge ${user.status}`}>{user.status}</span>
       </td>
       <td className="num" data-label="Chips">
         {formatChips(user.balance)}
+      </td>
+      <td className="num" data-label="Bets">
+        {formatChips(user.bets)}
+      </td>
+      <td
+        className={`num ${net > 0n ? 'win-text' : net < 0n ? 'lose-text' : ''}`}
+        data-label="Profit / loss"
+      >
+        {formatSigned(net)}
       </td>
       <td data-label="Amount">
         {actions.length > 0 && (

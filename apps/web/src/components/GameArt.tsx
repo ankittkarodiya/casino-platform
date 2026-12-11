@@ -21,6 +21,17 @@ function Frame({ id, from, to, children }: { id: string; from: string; to: strin
 const STARS: [number, number][] = [[30, 30], [80, 60], [140, 24], [210, 70], [290, 26], [260, 120], [40, 110], [120, 90]];
 
 const ART: Record<string, () => ReactNode> = {
+  hop: () => (
+    <Frame id="hop" from="#14532d" to="#3f6212">
+      <rect x="0" y="62" width="320" height="76" fill="#2b2d31" />
+      <line x1="0" y1="100" x2="320" y2="100" stroke="#e5e7eb" strokeWidth="3" strokeDasharray="16 12" />
+      <rect x="196" y="74" width="62" height="28" rx="8" fill="#ef4444" />
+      <circle cx="210" cy="104" r="7" fill="#111827" />
+      <circle cx="246" cy="104" r="7" fill="#111827" />
+      <text x="70" y="128" fontSize="64">🐔</text>
+    </Frame>
+  ),
+
   crash: () => (
     <Frame id="crash" from="#12061f" to="#6b1d3f">
       {STARS.map(([x, y], i) => (
@@ -37,6 +48,7 @@ const ART: Record<string, () => ReactNode> = {
       </g>
     </Frame>
   ),
+
   coinflip: () => (
     <Frame id="coinflip" from="#2a1d04" to="#8a5a0a">
       <circle cx="110" cy="138" r="44" fill="#b7791f" opacity="0.55" />
@@ -49,6 +61,7 @@ const ART: Record<string, () => ReactNode> = {
       <path d="M170 62 Q190 46 220 44" stroke="#fff" strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.5" />
     </Frame>
   ),
+
   dice: () => (
     <Frame id="dice" from="#04281a" to="#0e6b3b">
       <g transform="rotate(-12 110 110)">
@@ -65,6 +78,7 @@ const ART: Record<string, () => ReactNode> = {
       </g>
     </Frame>
   ),
+
   limbo: () => (
     <Frame id="limbo" from="#07132e" to="#1e40af">
       {[78, 58, 38, 18].map((r, i) => (
@@ -74,6 +88,7 @@ const ART: Record<string, () => ReactNode> = {
       <polygon points="230,102 219,113 215,101" fill="#fde68a" />
     </Frame>
   ),
+
   roulette: () => (
     <Frame id="roulette" from="#240808" to="#7f1d1d">
       <circle cx="215" cy="104" r="86" fill="#17171a" stroke="#f5c451" strokeWidth="5" />
@@ -84,6 +99,7 @@ const ART: Record<string, () => ReactNode> = {
       <circle cx="215" cy="30" r="7" fill="#fff" />
     </Frame>
   ),
+
   slots: () => (
     <Frame id="slots" from="#2a0a45" to="#7a4f06">
       <rect x="44" y="40" width="232" height="124" rx="16" fill="#1c1209" stroke="#f5c451" strokeWidth="4" />
@@ -98,6 +114,7 @@ const ART: Record<string, () => ReactNode> = {
       <circle cx="160" cy="24" r="8" fill="#f5c451" />
     </Frame>
   ),
+
   mines: () => (
     <Frame id="mines" from="#022c2a" to="#0f766e">
       {Array.from({ length: 12 }).map((_, i) => {
@@ -118,6 +135,7 @@ const ART: Record<string, () => ReactNode> = {
       ))}
     </Frame>
   ),
+
   blackjack: () => (
     <Frame id="blackjack" from="#032312" to="#15803d">
       <g transform="rotate(-10 120 110)">
@@ -132,6 +150,7 @@ const ART: Record<string, () => ReactNode> = {
       </g>
     </Frame>
   ),
+
   plinko: () => (
     <Frame id="plinko" from="#1a0833" to="#6d28d9">
       {[0, 1, 2, 3, 4, 5].flatMap((r) =>
@@ -145,6 +164,7 @@ const ART: Record<string, () => ReactNode> = {
       ))}
     </Frame>
   ),
+  
 };
 
 export default function GameArt({ id }: { id: string }) {

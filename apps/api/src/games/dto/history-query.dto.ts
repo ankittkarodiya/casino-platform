@@ -3,7 +3,7 @@ import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
 
 export class HistoryQueryDto {
   @IsOptional()
-  @IsIn(['coinflip', 'dice', 'limbo', 'roulette', 'slots'])
+  @IsIn(['coinflip', 'dice', 'limbo', 'roulette', 'slots', 'hop'])
   game?: string;
 
   @IsOptional()

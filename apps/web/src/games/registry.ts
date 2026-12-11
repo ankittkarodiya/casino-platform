@@ -5,6 +5,7 @@ import DicePage from './DicePage';
 import LimboPage from './LimboPage';
 import RoulettePage from './RoulettePage';
 import SlotsPage from './SlotsPage';
+import HopPage from './HopPage';
 
 export interface GameDef {
   id: string;
@@ -19,6 +20,7 @@ export interface GameDef {
 // The lobby tile, the dashboard tile and the route (/games/<id>) appear automatically.
 export const GAMES: GameDef[] = [
   { id: 'crash', name: 'Crash', tagline: 'Cash out before it crashes', emoji: '🚀', component: CrashPage },
+  { id: 'hop', name: 'Road Hop', tagline: 'Hop the road, cash out in time', emoji: '🐔', component: HopPage },
   { id: 'coinflip', name: 'Coin Flip', tagline: 'Heads or tails, pays 1.98×', emoji: '🪙', component: CoinFlipPage },
   { id: 'dice', name: 'Dice', tagline: 'Choose your own odds', emoji: '🎲', component: DicePage },
   { id: 'limbo', name: 'Limbo', tagline: 'Pick a multiplier, beat the odds', emoji: '🎯', component: LimboPage },

@@ -11,6 +11,7 @@ import { LedgerModule } from './ledger/ledger.module';
 import { ReportsModule } from './reports/reports.module';
 import { SystemModule } from './system/system.module';
 import { UsersModule } from './users/users.module';
+import { HopModule } from './hop/hop.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { UsersModule } from './users/users.module';
     LedgerModule,
     GamesModule,
     CrashModule,
+    HopModule,
     ReportsModule,
     SystemModule,
   ],

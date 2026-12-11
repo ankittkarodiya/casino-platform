@@ -595,3 +595,84 @@ h2 .count { margin-left: 0.5rem; vertical-align: middle; }
   .pager .inline-form { justify-content: space-between; }
   .listhead .sizepick { margin-left: auto; }
 }
+
+
+
+/* ---------- Game desk: laptop = cockpit, phone = just the game ---------- */
+.gamedesk { flex: 1; min-height: 0; width: 100%; padding: 0.9rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom)); }
+.gamemain { min-width: 0; }
+.gamemain .game-layout { margin-top: 0; }
+.gameside { display: none; }
+
+@media (min-width: 1100px) {
+  .gameshell { height: 100dvh; overflow: hidden; }
+  .gamedesk { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1rem; max-width: 1700px; margin: 0 auto; padding: 1rem 1.25rem; }
+  .gamemain { min-height: 0; overflow: auto; }
+  .gamemain .game-layout { height: 100%; grid-template-columns: 340px minmax(0, 1fr); }
+  .gamemain .game-layout > .card { margin-bottom: 0; min-height: 0; overflow: auto; }
+  .gameside { display: flex; flex-direction: column; gap: 1rem; min-height: 0; overflow: auto; }
+  .gameside .card { margin-bottom: 0; flex: none; }
+}
+
+/* Side panel pieces */
+.stats4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
+.stats4 div { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.5rem 0.65rem; display: flex; flex-direction: column; min-width: 0; }
+.stats4 span { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.stats4 strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.rlist { list-style: none; margin: 0; padding: 0; }
+.rlist li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.rlist li:last-child { border-bottom: none; }
+.rlist .sub { color: var(--muted); font-size: 0.75rem; }
+.odds { width: 100%; font-size: 0.82rem; }
+.odds td, .odds th { padding: 0.3rem 0.3rem; }
+.paytable { list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.9rem; }
+.paytable li { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.paytable li:last-child { border-bottom: none; }
+
+/* Phone pop-up with the same panel */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; }
+.sheet { width: 100%; max-height: 85dvh; overflow: auto; background: var(--bg); border-radius: 18px 18px 0 0; padding: 0.9rem 0.9rem calc(1rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.9rem; }
+.sheet .card { margin-bottom: 0; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+
+/* Crash extras */
+.crash-recent { margin-top: 0.75rem; }
+.verifyrow { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.6rem; }
+
+/* Roulette board next to the wheel */
+.roulette-stage { gap: 0.4rem; }
+.rwheel { width: 120px; height: 120px; font-size: 2.6rem; margin-bottom: 0.5rem; }
+.rboard { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.3rem; width: 100%; max-width: 760px; margin-top: 0.75rem; }
+.rboard .rcell.green { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .rboard { grid-template-columns: 52px repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(3, 46px); grid-auto-flow: column; }
+  .rboard .rcell.green { grid-column: 1; grid-row: 1 / 4; }
+}
+
+/* Road Hop */
+.hop-stage { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.hop-top { text-align: center; min-height: 112px; }
+.hop-mult { font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.road { display: flex; overflow-x: auto; background: #2b2d31; border: 2px solid #1b1c1f; border-radius: 12px; scroll-snap-type: x proximity; }
+.lane { flex: 0 0 78px; height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0.55rem 0; border-right: 2px dashed rgba(255, 255, 255, 0.28); color: #e5e7eb; scroll-snap-align: center; }
+.lane.start { background: #14532d; border-right: 3px solid #fff; }
+.lane.passed { background: rgba(34, 197, 94, 0.18); }
+.lane.next { background: rgba(245, 196, 81, 0.16); }
+.lane.hit { background: rgba(239, 68, 68, 0.28); }
+.lmult { font-size: 0.8rem; font-weight: 700; }
+.lane-mid { position: relative; height: 56px; width: 100%; display: grid; place-items: center; }
+.chicken, .car, .boom { font-size: 2rem; line-height: 1; }
+.chicken { animation: hopjump 0.45s ease-out; }
+.car { position: absolute; animation: carin 0.35s ease-in; }
+.boom { position: absolute; animation: pop 0.35s ease-out 0.3s both; }
+@keyframes hopjump { 0% { transform: translateY(0); } 40% { transform: translateY(-30px); } 100% { transform: translateY(0); } }
+@keyframes carin { from { transform: translateY(-130px); } to { transform: translateY(0); } }
+
+/* ---------- Phones: tighter game screens ---------- */
+@media (max-width: 899px) {
+  .hop-mult { font-size: 2.6rem; }
+  .hop-top { min-height: 96px; }
+  .lane { flex-basis: 70px; height: 140px; }
+  .rwheel { width: 96px; height: 96px; font-size: 2.1rem; }
+  .stats4 strong { font-size: 1.05rem; }
+}
