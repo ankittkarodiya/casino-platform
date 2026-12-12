@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { formatChips, formatSigned } from '../lib/format';
 import type { FairSeed } from '../types';
 import GameInfo from './GameInfo';
-import ListHeader from './ListHeader';
+
 
 export interface Session {
   balance: bigint; // your chips when you opened the game
@@ -42,8 +42,7 @@ export default function GameSidebar({ gameId, session }: { gameId: string; sessi
   const { balance } = useAuth();
   const crash = gameId === 'crash';
   const [items, setItems] = useState<Item[] | null>(null);
-  const [total, setTotal] = useState(0);
-  const [limit, setLimit] = useState(10);
+
   const [seed, setSeed] = useState<FairSeed | null>(null);
 
   // Reload whenever your balance changes, which happens after every round
@@ -84,7 +83,7 @@ export default function GameSidebar({ gameId, session }: { gameId: string; sessi
       .then((r) => {
         if (cancelled) return;
         setItems(r.items);
-        setTotal(r.total);
+        
       })
       .catch(() => {
         if (!cancelled) setItems([]);
@@ -138,20 +137,16 @@ export default function GameSidebar({ gameId, session }: { gameId: string; sessi
       <GameInfo gameId={gameId} />
 
       <div className="card">
-        <ListHeader
-          title="Recent results"
-          total={total}
-          loaded={items !== null}
-          limit={limit}
-          onLimitChange={setLimit}
-        />
+
+        <h2>Recent results</h2>
+
         {items === null ? (
           <p className="muted">Loading…</p>
         ) : items.length === 0 ? (
           <p className="muted">No rounds yet.</p>
         ) : (
           <ul className="rlist">
-            {items.slice(0, limit).map((i) => {
+            {items.slice(0, 10).map((i) => {
               const p = i.payout === null ? null : i.payout - i.bet;
               return (
                 <li key={i.id}>

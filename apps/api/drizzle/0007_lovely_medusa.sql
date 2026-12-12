@@ -1,0 +1,1 @@
+DROP TABLE "hop_games" CASCADE;

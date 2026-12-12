@@ -1,4 +1,4 @@
-import { HOP_DIFFICULTIES, SLOT_PAYS, hopMultiplierX100, type HopDifficulty } from '../lib/gameMath';
+import { SLOT_PAYS } from '../lib/gameMath';
 
 // The odds and payouts for the game on screen, so you can bet knowing what the numbers are
 export default function GameInfo({ gameId }: { gameId: string }) {
@@ -69,39 +69,7 @@ function body(gameId: string) {
           <p className="small muted">Pays back 99.05% over time. About 1 spin in 4 pays something.</p>
         </>
       );
-    case 'hop':
-      return (
-        <>
-          <table className="odds">
-            <thead>
-              <tr>
-                <th></th>
-                <th className="num">Each hop</th>
-                <th className="num">5 hops</th>
-                <th className="num">10 hops</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(Object.keys(HOP_DIFFICULTIES) as HopDifficulty[]).map((d) => {
-                const { num, den } = HOP_DIFFICULTIES[d];
-                const cell = (s: number) =>
-                  `${(Math.pow(num / den, s) * 100).toFixed(0)}% · ${(hopMultiplierX100(d, s) / 100).toFixed(2)}×`;
-                return (
-                  <tr key={d}>
-                    <td>{d}</td>
-                    <td className="num">{((num / den) * 100).toFixed(0)}%</td>
-                    <td className="num">{cell(5)}</td>
-                    <td className="num">{cell(10)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="small muted">
-            Chance of still being alive, then what you'd be paid. The chances multiply with every hop. House edge 1%.
-          </p>
-        </>
-      );
+
     default:
       return null;
   }
